@@ -26,6 +26,13 @@ public class FinancialBalanceService {
                 .build();
     }
 
+    public MoneySummaryOutputDTO calculateMoneySummaryAllowingNoIncome(List<CostOutputDTO> costs, Integer year, Integer month, Long userId) {
+        BigDecimal income = incomeService.findTotalIncomeByYearAndMonth(year, month, userId).orElse(BigDecimal.ZERO);
+        BigDecimal expense = calculateExpense(costs);
+
+        return buildMoneySummary(calculateBalance(income, expense), expense, income);
+    }
+
     private BigDecimal calculateExpense(List<CostOutputDTO> costs) {
         return costs.stream().map(CostOutputDTO::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }

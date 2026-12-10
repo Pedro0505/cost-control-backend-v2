@@ -16,6 +16,7 @@ public class CostSummaryOutputDTO {
     private CostCalculationType calculationType;
     private BigDecimal amount;
     private String description;
+    private Long costDescriptionId;
     private Boolean recurrent;
     private Boolean paid;
     private MoneySummaryOutputDTO moneySummary;

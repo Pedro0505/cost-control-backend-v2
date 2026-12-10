@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import pedro.cost.control.domain.cost.analytics.dtos.CostCategoryAggregate;
 import pedro.cost.control.domain.cost.dtos.CostOutputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
 
@@ -19,12 +20,14 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
                 c.amount,
                 c.percentage,
                 c.description,
+                c.costDescription.id,
                 c.recurrent,
                 c.paid
             ) FROM Cost c
             WHERE c.monthlyBalance.referenceMonth = :month
             AND c.monthlyBalance.referenceYear = :year
             AND c.user.id = :userId
+            AND c.archivedWithContract IS NULL
             ORDER BY c.amount DESC
             """)
     List<CostOutputDTO> findAllCostByYearMonth(
@@ -39,12 +42,53 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
             AND c.monthlyBalance.referenceYear = :year
             AND c.recurrent IS TRUE
             AND c.user.id = :userId
+            AND c.archivedWithContract IS NULL
             """)
     List<Cost> findAllRecurrentCostByYearMonth(
             @Param("year") Integer year,
             @Param("month") Integer month,
             @Param("userId") Long userId
     );
+
+    @Query(value = """
+            SELECT c FROM Cost c
+            WHERE c.monthlyBalance.referenceMonth = :month
+            AND c.monthlyBalance.referenceYear = :year
+            AND c.user.id = :userId
+            AND c.archivedWithContract IS NULL
+            """)
+    List<Cost> findAllCostEntitiesByYearMonth(
+            @Param("year") Integer year,
+            @Param("month") Integer month,
+            @Param("userId") Long userId
+    );
+
+    @Query(value = """
+            SELECT c FROM Cost c
+            WHERE c.monthlyBalance.referenceMonth = :month
+            AND c.monthlyBalance.referenceYear = :year
+            AND c.calculationType = pedro.cost.control.domain.cost.enums.CostCalculationType.PERCENTAGE
+            AND c.user.id = :userId
+            AND c.archivedWithContract IS NULL
+            """)
+    List<Cost> findAllPercentageCostByYearMonth(
+            @Param("year") Integer year,
+            @Param("month") Integer month,
+            @Param("userId") Long userId
+    );
+
+    @Query(value = """
+            SELECT c FROM Cost c
+            WHERE c.user.id = :userId
+            AND c.archivedWithContract IS NULL
+            """)
+    List<Cost> findAllVisibleByUserId(@Param("userId") Long userId);
+
+    @Query(value = """
+            SELECT c FROM Cost c
+            WHERE c.archivedWithContract.id = :contractId
+            """)
+    List<Cost> findAllArchivedWithContractId(@Param("contractId") Long contractId);
 
     @Transactional
     @Modifying
@@ -58,6 +102,31 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
         SELECT c FROM Cost c
         WHERE c.id = :costId
         AND c.user.id = :userId
+        AND c.archivedWithContract IS NULL
     """)
     Optional<Cost> findCostByIdAndUserId(@Param("costId") Long costId, @Param("userId") Long userId);
+
+    @Query(value = """
+        SELECT new pedro.cost.control.domain.cost.analytics.dtos.CostCategoryAggregate(
+            mb.referenceYear,
+            mb.referenceMonth,
+            d.id,
+            d.name,
+            c.paid,
+            c.recurrent,
+            SUM(c.amount),
+            COUNT(c.id)
+        ) FROM Cost c
+        JOIN c.monthlyBalance mb
+        LEFT JOIN c.costDescription d
+        WHERE c.user.id = :userId
+        AND c.archivedWithContract IS NULL
+        AND (mb.referenceYear * 100 + mb.referenceMonth) BETWEEN :startKey AND :endKey
+        GROUP BY mb.referenceYear, mb.referenceMonth, d.id, d.name, c.paid, c.recurrent
+    """)
+    List<CostCategoryAggregate> findCategoryAggregatesByPeriod(
+            @Param("startKey") Integer startKey,
+            @Param("endKey") Integer endKey,
+            @Param("userId") Long userId
+    );
 }

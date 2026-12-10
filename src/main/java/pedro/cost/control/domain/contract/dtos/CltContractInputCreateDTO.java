@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.contract.dtos;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -14,15 +15,16 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class CltContractInputCreateDTO {
-    @NotNull
+    @NotNull(message = "O salário líquido é obrigatório")
+    @DecimalMin(value = "0.0", inclusive = false, message = "O salário líquido deve ser maior que zero")
     private BigDecimal netSalary;
 
-    @NotNull
+    @NotNull(message = "O salário bruto é obrigatório")
+    @DecimalMin(value = "0.0", inclusive = false, message = "O salário bruto deve ser maior que zero")
     private BigDecimal grossSalary;
 
-    @NotNull
+    @NotNull(message = "A data de início é obrigatória")
     private LocalDate contractInitDate;
 
-    @NotNull
     private LocalDate contractEndDate;
 }

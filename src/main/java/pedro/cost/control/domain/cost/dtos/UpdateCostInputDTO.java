@@ -1,9 +1,11 @@
 package pedro.cost.control.domain.cost.dtos;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,8 +21,11 @@ import java.math.BigDecimal;
 @Setter
 @Builder
 public class UpdateCostInputDTO {
-    @NotNull
-    @NotBlank
+    /** Id de uma descrição existente do catálogo (escolhida no drop-down). Tem prioridade sobre {@code description}. */
+    private Long costDescriptionId;
+
+    /** Nome de uma descrição nova (ou existente, comparando sem diferenciar maiúsculas/espaços). Usado quando não há id. */
+    @Size(max = 255, message = "A descrição deve ter no máximo 255 caracteres")
     private String description;
 
     @NotNull
@@ -40,4 +45,10 @@ public class UpdateCostInputDTO {
 
     @NotNull
     private Boolean paid;
+
+    @AssertTrue(message = "Informe uma descrição existente (costDescriptionId) ou o nome de uma nova (description)")
+    @JsonIgnore
+    public boolean isDescriptionInformed() {
+        return costDescriptionId != null || (description != null && !description.isBlank());
+    }
 }

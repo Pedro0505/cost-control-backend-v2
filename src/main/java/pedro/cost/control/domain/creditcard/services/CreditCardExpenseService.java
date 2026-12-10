@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import pedro.cost.control.common.YearMonthSummary;
+import pedro.cost.control.config.exceptions.BadRequestException;
 import pedro.cost.control.domain.creditcard.dtos.AvailableCreditCardDiscriminationYearMonth;
 import pedro.cost.control.domain.creditcard.dtos.CreditCardDiscriminationMonthInfo;
 import pedro.cost.control.domain.creditcard.dtos.CreditCardExpensesGroupedOutputDTO;
@@ -87,15 +88,19 @@ public class CreditCardExpenseService {
         YearMonth now = YearMonth.now();
         YearMonth defaultStart = now.minusMonths(12);
 
-        YearMonth start = YearMonth.of(
+        YearMonth start = toYearMonth(
                 HandleNullablesUtils.getValueOrDefault(invoiceStartYear, defaultStart.getYear()),
                 HandleNullablesUtils.getValueOrDefault(invoiceStartMonth, defaultStart.getMonthValue())
         );
 
-        YearMonth end = YearMonth.of(
+        YearMonth end = toYearMonth(
                 HandleNullablesUtils.getValueOrDefault(invoiceEndYear, now.getYear()),
                 HandleNullablesUtils.getValueOrDefault(invoiceEndMonth, now.getMonthValue())
         );
+
+        if (start.isAfter(end)) {
+            throw new BadRequestException("O período inicial deve ser anterior ou igual ao período final");
+        }
 
         return creditCardExpenseRepository.findTotalInvoiceAmountGroupedByYearMonth(
                 start.getYear(),
@@ -145,5 +150,12 @@ public class CreditCardExpenseService {
             Long userId
     ) {
         return creditCardExpenseRepository.findInstallmentPercentageByMonthAndYear(month, year, userId);
+    }
+
+    private static YearMonth toYearMonth(Integer year, Integer month) {
+        if (month < 1 || month > 12) {
+            throw new BadRequestException("O mês " + month + " é inválido");
+        }
+        return YearMonth.of(year, month);
     }
 }

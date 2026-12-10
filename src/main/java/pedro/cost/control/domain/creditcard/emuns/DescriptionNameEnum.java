@@ -12,7 +12,12 @@ public enum DescriptionNameEnum {
     MERCADOLIVRE("Mercado Livre"),
     ALIMENTACAO("Alimentação"),
     COMPRAS_ONLINE("Compras Online"),
-    SAUDE("Saúde");
+    SAUDE("Saúde"),
+    MERCADO("Mercado"),
+    VESTUARIO("Vestuário"),
+    LAZER("Lazer"),
+    EDUCACAO("Educação"),
+    CUIDADOS_PESSOAIS("Cuidados Pessoais");
 
     private final String value;
 

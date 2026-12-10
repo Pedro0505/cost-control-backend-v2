@@ -16,13 +16,6 @@ public class PercentageCalculationStrategy implements CostCalculationStrategy {
 
     @Override
     public BigDecimal calculate(CostCalculationContext context) {
-        BigDecimal percentageFactor = context.getPercentage().divide(
-                BigDecimal.valueOf(100),
-                MonetaryCalculationRules.MONEY_SCALE,
-                MonetaryCalculationRules.MONEY_ROUNDING
-        );
-
-        return context.getPercentageAmount().multiply(percentageFactor)
-                .setScale(MonetaryCalculationRules.MONEY_SCALE, MonetaryCalculationRules.MONEY_ROUNDING);
+        return MonetaryCalculationRules.applyPercentage(context.getPercentageAmount(), context.getPercentage());
     }
 }

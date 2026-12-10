@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.cost.controllers;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +41,7 @@ public class CostController {
 
     @PostMapping
     public ResponseEntity<CostSummaryOutputDTO> create(
-            @RequestBody CreateCostInputDTO createCostInputDTO,
+            @Valid @RequestBody CreateCostInputDTO createCostInputDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         CostSummaryOutputDTO costOutputDTO = costService.create(createCostInputDTO, userDetails);
 
@@ -58,7 +59,7 @@ public class CostController {
     @PutMapping
     public ResponseEntity<CostSummaryOutputDTO> update(
             @RequestParam(name = "id") Long id,
-            @RequestBody UpdateCostInputDTO updateCostInputDTO,
+            @Valid @RequestBody UpdateCostInputDTO updateCostInputDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         CostSummaryOutputDTO costUpdated = costService.update(id, updateCostInputDTO, userDetails.getId());
 
@@ -67,7 +68,7 @@ public class CostController {
 
     @PostMapping("/import-recurrent")
     public ResponseEntity<Void> importRecurrentCosts(
-            @RequestBody ImportCostRecurrentInputDTO importCostRecurrentInputDTO,
+            @Valid @RequestBody ImportCostRecurrentInputDTO importCostRecurrentInputDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         costService.importRecurrentCosts(importCostRecurrentInputDTO, userDetails.getId());
 

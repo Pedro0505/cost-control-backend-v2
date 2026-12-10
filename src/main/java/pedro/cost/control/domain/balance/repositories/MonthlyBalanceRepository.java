@@ -27,7 +27,9 @@ public interface MonthlyBalanceRepository extends JpaRepository<MonthlyBalance, 
     @Query("""
         SELECT DISTINCT mb FROM MonthlyBalance mb
         JOIN Income i ON i.monthlyBalance.id = mb.id
+        LEFT JOIN i.employmentContract ec
         WHERE mb.user.id = :userId
+        AND ec.deletedAt IS NULL
     """)
     List<MonthlyBalance> findAllMonthlyBalanceWithIncomeRelation(@Param("userId") Long userId);
 }

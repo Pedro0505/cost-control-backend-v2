@@ -17,18 +17,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class PjMonthlyWorkService {
     private final PjMonthlyWorkRepository pjMonthlyWorkRepository;
-    private final EmploymentContractPjService employmentContractPjService;
 
     @Transactional
-    public void createPjMonthlyWork(LocalDate referenceDate, Integer businessDays, Long userId) {
+    public void createPjMonthlyWork(LocalDate referenceDate, Integer businessDays, EmploymentContract employmentContract, Long userId) {
         Integer referenceYear = referenceDate.getYear();
         Integer referenceMonth = referenceDate.getMonthValue();
 
         validateOverlap(referenceYear, referenceMonth, userId);
-
-        EmploymentContract employmentContract  = employmentContractPjService.getEmploymentContractByYearAndMonth(
-                referenceYear, referenceMonth, userId
-        );
 
         PjMonthlyWork pjMonthlyWork = createPjMonthlyWorkObject(referenceYear, referenceMonth, businessDays, employmentContract);
 

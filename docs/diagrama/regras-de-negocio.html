@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regras de Negócio — Cost Control v2</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --ink:#1f2328; --muted:#5b616b; --line:#c9ccd1; --card:#ffffff;
+    --ok:#1a7f4b; --okbg:#e3f4ea; --err:#b42318; --errbg:#fde7e4; --warn:#9a6700; --warnbg:#fff4d6;
+    --auth:#6941c6; --ctr:#0b6bcb; --inc:#1a7f4b; --cst:#c4320a; --map:#b54708; --cc:#7a2e9e; --sum:#0e7490;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.35 "Segoe UI",system-ui,sans-serif;
+    max-width:3200px;padding:clamp(16px,2.5vw,40px) clamp(16px,3vw,48px);overflow-x:hidden}
+  h1{font-size:clamp(24px,1.6vw + 14px,40px);margin:0 0 4px;letter-spacing:-.5px;line-height:1.15}
+  .sub{color:var(--muted);font-size:clamp(14px,.5vw + 11px,18px);margin-bottom:24px}
+  .sub code{word-break:break-all}
+  .legend{display:flex;gap:10px 22px;align-items:center;font-size:15px;margin-bottom:28px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  /* dependency chain */
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,1.5vw,22px) clamp(14px,1.8vw,26px);margin-bottom:30px}
+  .chain h2{margin:0 0 14px;font-size:clamp(18px,.5vw + 14px,22px)}
+  .rows{display:flex;flex-direction:column;gap:18px}
+  .row{display:flex;align-items:center;gap:8px 0;flex-wrap:wrap}
+  .row .lbl{flex:0 0 210px;font-weight:600;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.5px}
+  .node{border:2px solid var(--c,#888);background:color-mix(in srgb,var(--c) 9%,white);border-radius:10px;padding:10px 14px;min-width:170px;max-width:330px}
+  .node b{display:block;font-size:16px}
+  .node small{color:var(--muted);font-size:13px}
+  .arrow{display:flex;flex-direction:column;align-items:center;padding:0 8px;color:var(--muted);font-size:12px;min-width:150px;white-space:nowrap;text-align:center}
+  .arrow::after{content:"";display:block;width:100%;height:2px;background:var(--muted);margin-top:4px}
+  .arrow i{font-style:normal;font-size:20px;line-height:1;margin-top:-13px;align-self:flex-end}
+  /* panels: colunas montadas via JS conforme a largura disponível */
+  .grid{display:flex;gap:clamp(14px,1.6vw,26px);align-items:flex-start}
+  .col{flex:1;min-width:0}
+  .domain{margin:0 0 clamp(14px,1.6vw,26px);width:100%}
+  @media (max-width:1100px){
+    .row .lbl{flex-basis:100%}
+    .arrow{min-width:110px}
+  }
+  /* celular: cadeia vira lista vertical com setas para baixo */
+  @media (max-width:700px){
+    body{font-size:14px}
+    .row{flex-direction:column;align-items:stretch}
+    .row .lbl{flex-basis:auto;margin-bottom:2px}
+    .node{max-width:none;min-width:0}
+    .arrow{flex-direction:row;justify-content:flex-start;gap:8px;min-width:0;padding:4px 0 4px 18px;white-space:normal}
+    .arrow::after{display:none}
+    .arrow i{order:-1;margin:0;align-self:center;transform:rotate(90deg);font-size:16px}
+    .eph{flex-wrap:wrap}
+    .st{margin-left:10px;padding-left:16px}
+    .br{flex-wrap:wrap}
+    .pill{white-space:normal}
+  }
+  .dhead{border-radius:12px 12px 0 0;background:var(--c);color:#fff;padding:12px 16px;font-size:20px;font-weight:700}
+  .dhead small{display:block;font-weight:400;font-size:13px;opacity:.9}
+  .dbody{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px}
+  .rules{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--c) 7%,white);border-radius:8px;padding:8px 10px 8px 26px;margin:0 0 14px}
+  .rules li{margin:2px 0}
+  .ep{border:1px solid var(--line);border-radius:10px;margin:0 0 14px;overflow:hidden;break-inside:avoid}
+  .eph{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#f2f3f5;border-bottom:1px solid var(--line)}
+  .m{font:700 12px/1 Consolas,monospace;padding:4px 6px;border-radius:5px;color:#fff}
+  .GET{background:#0b6bcb}.POST{background:#1a7f4b}.PUT{background:#b54708}.DELETE{background:#b42318}
+  .path{font:600 13px Consolas,monospace;word-break:break-all}
+  .flow{padding:10px 10px 8px 10px;position:relative}
+  .st{position:relative;margin-left:16px;padding:0 0 10px 18px;border-left:2px solid var(--line)}
+  .st:last-child{border-left-color:transparent;padding-bottom:0}
+  .st::before{content:"";position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:3px;background:#fff;border:2px solid var(--muted)}
+  .st.c::before{transform:rotate(45deg);border-color:var(--warn);background:var(--warnbg)}
+  .st.ok::before{border-radius:50%;border-color:var(--ok);background:var(--ok)}
+  .st.n::before{display:none}
+  .txt{font-size:13.5px}
+  .st.n .txt{color:var(--muted);font-style:italic;font-size:12.5px}
+  .br{display:flex;align-items:flex-start;gap:6px;margin-top:3px;font-size:12.5px}
+  .br .no{color:var(--err);font-weight:700;white-space:nowrap}
+  .pill{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12.5px;font-weight:600}
+  .e{background:var(--errbg);color:var(--err)}
+  .s{background:var(--okbg);color:var(--ok)}
+  .w{background:var(--warnbg);color:var(--warn)}
+  .flag{color:var(--warn);font-weight:700}
+  code{font:12.5px Consolas,monospace;background:#f1f1ef;padding:0 3px;border-radius:3px}
+  .foot{margin-top:6px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<h1>Cost Control v2 — Regras de Negócio por Endpoint</h1>
+<div class="sub">Base: <code>/api/v2</code> · Todas as rotas fora de <code>/auth/register</code> e <code>/auth/login</code> exigem <code>Authorization: Bearer &lt;JWT&gt;</code> (sem token válido → <b>403</b>) · Dados sempre isolados por usuário · Detalhes completos em <code>docs/REQUISITOS.md</code></div>
+<div class="legend">
+  <span><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#fff" stroke="#5b616b" stroke-width="2"/></svg>Passo</span>
+  <span><svg width="18" height="18"><rect x="4" y="4" width="10" height="10" fill="#fff4d6" stroke="#9a6700" stroke-width="2" transform="rotate(45 9 9)"/></svg>Verificação (regra)</span>
+  <span><span class="no" style="color:#b42318;font-weight:700">✗ falha →</span><span class="pill e">HTTP erro "mensagem"</span></span>
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#1a7f4b"/></svg><span class="pill s">Sucesso</span></span>
+  <span>Corpos JSON validados: campo inválido → <span class="pill e">400 "campo: mensagem"</span></span>
+</div>
+
+<div class="chain">
+  <h2>O que cada parte precisa para existir (ordem de criação)</h2>
+  <div class="rows" id="chain"></div>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="foot">Gerado a partir do código-fonte em 14/11/2026. Legenda de regras: RN-CTR (contratos), RN-REN (rendas), RN-CST (custos), RN-NRM (normalização), RN-MAP (mapeamentos), RN-FAT (faturas) — ver REQUISITOS.md.</div>
+
+<script>
+const C = {auth:'var(--auth)',ctr:'var(--ctr)',inc:'var(--inc)',cst:'var(--cst)',map:'var(--map)',cc:'var(--cc)',sum:'var(--sum)'};
+
+const chain = [
+  {lbl:'Acesso', items:[
+    {c:C.auth,t:'Cadastro de usuário',s:'email único'},
+    {a:'credenciais'},
+    {c:C.auth,t:'Login',s:'JWT 24h (sub = id, claim email)'},
+    {a:'token'},
+    {c:C.auth,t:'Todas as rotas protegidas',s:'sem token válido → 403'}]},
+  {lbl:'Fluxo financeiro', items:[
+    {c:C.ctr,t:'Contrato CLT / PJ',s:'CRUD; exclusão lógica; editar recalcula tudo'},
+    {a:'ativo (não excluído)'},
+    {c:C.inc,t:'Renda',s:'CRUD; mesmo tipo do contrato; recalcula custos %'},
+    {a:'cria se não existe'},
+    {c:C.inc,t:'Balanço mensal (+ Horas PJ)',s:'único por usuário/mês/ano'},
+    {a:'balanço + renda'},
+    {c:C.cst,t:'Custos do mês',s:'FIXO ou % da renda; recorrente; pago'},
+    {a:'renda no mês'},
+    {c:C.sum,t:'Resumo financeiro / Importar recorrentes',s:'saldo = renda − custos'}]},
+  {lbl:'Fluxo cartão', items:[
+    {c:C.map,t:'Mapeamentos de descrição',s:'opcional · manual ou /defaults (39 regras)'},
+    {a:'regras do usuário'},
+    {c:C.cc,t:'Upload de fatura CSV',s:'mês 1–12 · ano 2000..atual · substitui o mês'},
+    {a:'despesas gravadas'},
+    {c:C.cc,t:'Consultas e gráficos',s:'agrupado, %, parcelado, evolução'},
+    {a:'mapeamento mudou'},
+    {c:C.cc,t:'Reprocessar descrições',s:'reaplica regras a todas as despesas'}]}
+];
+
+// step helpers: s=passo, c=verificação(+erro), ok=sucesso, n=nota
+const S=t=>({k:'s',t}), K=(t,e,w)=>({k:'c',t,e,w}), OK=t=>({k:'ok',t}), N=t=>({k:'n',t});
+
+const domains = [
+ {c:C.auth,col:1,t:'Autenticação e Usuário',s:'/auth',rules:['Senha BCrypt','JWT HMAC expira em 24h','Token válido só se sub == id do usuário do e-mail','Só /register e /login são públicas'],eps:[
+  ['POST','/auth/register',[K('Corpo válido? (e-mail válido, username, senha ≥ 6)','400 com os campos'),K('E-mail já cadastrado?','409 "Email já cadastrado"'),K('Username já cadastrado?','409 "Username já cadastrado"'),S('Criptografa senha e salva'),OK('201 Created')]],
+  ['POST','/auth/login',[K('email e password preenchidos?','400'),K('E-mail + senha conferem?','401 "E-mail ou senha inválidos"'),S('Gera JWT: sub=id, email, exp=+24h'),OK('200 { token }')]],
+  ['GET','/auth/me',[K('Token válido?','403'),OK('200 { email, username }')]]
+ ]},
+ {c:C.ctr,col:0,t:'Contratos de Trabalho',s:'/contracts',rules:['Ativo em D: início ≤ D e (fim nulo ou D ≤ fim)','Fim nulo = contrato em aberto (opcional em CLT e PJ)','Não pode sobrepor NENHUM contrato ativo','Exclusão é lógica: rendas e custos ficam ocultos','Editar valor recalcula rendas, custos % e saldo'],eps:[
+  ['GET','/contracts?page&size',[K('page e size informados?','400'),S('Só contratos não excluídos, initDate/endDate DESC'),OK('200 página (CLT: hourlyRate nulo · PJ: salários nulos)')]],
+  ['GET','/contracts/{id}',[K('Ativo e do usuário?','404 "Contrato não encontrado"'),OK('200 contrato')]],
+  ['POST','/contracts/employment/{pj|clt}?deletedDataAction',[K('Corpo válido? (PJ: hourlyRate > 0 · CLT: salários > 0 · início)','400 com os campos'),K('Fim ≥ início (quando informado)?','400 "A data final do contrato não pode ser anterior à data inicial"'),K('Há contrato aberto iniciado em mês ANTERIOR?',null),S('Sim → será encerrado no último dia do mês anterior ao novo'),K('Período cruza algum contrato ativo?','409 "Já existe um contrato {CLT|PJ} ativo para essa data"'),K('Contrato a encerrar tem rendas depois do encerramento?','409 "…possui rendas depois de {data}…"'),K('Período cruza contrato EXCLUÍDO com dados? Sem deletedDataAction','409 code DELETED_CONTRACT_DATA + lista + opções'),K('REUSE com contrato excluído de outro tipo?','400 "Só é possível reaproveitar… do mesmo tipo"'),S('Encerra o aberto e salva o novo'),S('DISCARD → apaga rendas, horas e custos do excluído'),S('REUSE → move rendas/horas, desarquiva custos e RECALCULA tudo'),OK('201 Created')]],
+  ['PUT','/contracts/employment/{pj|clt}/{id}?deletedDataAction',[K('Corpo válido?','400 com os campos'),K('Ativo e do usuário?','404 "Contrato não encontrado"'),K('Endpoint do mesmo tipo do contrato?','400 "O contrato informado não é do tipo X"'),K('Novo período contém todas as rendas?','400 "Existem rendas deste contrato fora do novo período"'),K('Cruza outro contrato ativo?','409'),K('Cruza contrato excluído com dados sem ação?','409 DELETED_CONTRACT_DATA'),S('Aplica datas e valores'),S('Recalcula rendas automáticas (manuais mantêm)'),S('Recalcula custos % dos meses afetados'),OK('200 contrato atualizado')]],
+  ['DELETE','/contracts/{id}',[K('Ativo e do usuário?','404 "Contrato não encontrado"'),K('Tem rendas ou custos no período?',null),S('Não → apaga de vez'),S('Sim → deleted_at + arquiva custos de meses sem outro contrato'),N('Rendas e custos somem de todos os GETs e cálculos'),OK('204 No Content')]]
+ ]},
+ {c:C.inc,col:1,t:'Rendas',s:'/incomes',rules:['Valor manual se amount > 0 (marcado como manual)','CLT automático = salário líquido','PJ automático = 8h × dias úteis × valor/hora','PJ: no máximo 1 renda por mês','Criar/editar/excluir renda recalcula os custos % do mês','Rendas de contrato excluído ficam ocultas (404)'],eps:[
+  ['POST','/incomes',[K('Corpo válido? (descrição, data, tipo, amount ≥ 0, dias 1–31)','400 com os campos'),K('Existe contrato ATIVO (não excluído) na data?','404 "Contrato ativo não encontrado"'),K('contractType = tipo do contrato?','400 "O contrato ativo para essa data é X"'),K('PJ: businessDays informado?','400 "Rendas PJ devem ter os dias úteis preenchidos"'),S('Obtém ou CRIA balanço mensal'),S('amount > 0 → manual · senão automático'),K('PJ: já há horas no mês/ano?','409 "Já existe horas cadastradas para esse mês e ano"'),S('PJ: cria registro de horas'),S('Salva renda e recalcula custos % do mês'),OK('201 Created')]],
+  ['GET','/incomes?page&size',[K('page e size informados?','400'),S('CLT e PJ de contratos não excluídos, data DESC'),OK('200 página')]],
+  ['GET','/incomes/{id}',[K('Visível e do usuário?','404 "Renda não encontrada"'),OK('200 renda')]],
+  ['PUT','/incomes/{id}',[K('Corpo válido?','400 com os campos'),K('Visível e do usuário?','404 "Renda não encontrada"'),K('Mesmo mês?','400 "Para mudar o mês da renda, exclua-a e crie uma nova"'),K('Dentro do período do contrato?','400 "A data informada está fora do período do contrato da renda"'),K('PJ: businessDays informado?','400'),S('PJ: atualiza dias úteis'),S('amount > 0 → manual · senão recalcula pelo contrato'),S('Recalcula custos % e saldo do mês'),OK('200 renda atualizada')]],
+  ['DELETE','/incomes/{id} (ou ?id=)',[K('Visível e do usuário?','404 "Renda não encontrada"'),S('Exclui horas PJ do mês, se houver'),S('Exclui a renda e recalcula custos % do mês'),OK('204 No Content')]]
+ ]},
+ {c:C.sum,col:2,t:'Balanço Mensal e Resumo',s:'/monthly-balance · /financial-balance',rules:['Balanço mensal nasce com a 1ª renda do mês','Despesa soma custos pagos e não pagos','Saldo pode ser negativo'],eps:[
+  ['GET','/monthly-balance/available-periods',[S('Busca balanços com ao menos 1 renda'),S('Agrupa por ano; meses com nome em PT'),OK('200 [{ availableYear, availableMonth:[{value,name}] }]')]],
+  ['GET','/financial-balance/month?year&month',[S('Lista custos do mês (valor DESC)'),K('Existe renda no ano/mês?','404 "Não foi encontradas entradas para o mês M e ano A"'),S('income = Σ rendas · expense = Σ custos'),S('balance = income − expense'),OK('200 { moneySummary, costs }')]]
+ ]},
+ {c:C.cst,col:2,t:'Custos',s:'/cost',rules:['FIXED: valor = amount','PERCENTAGE: renda do mês × % ÷ 100 (arredonda só o resultado)','Regra de negócio: só há custo em mês com renda (criar/editar)','% acompanha a renda: recalculado ao mudar renda ou contrato','Custos arquivados por contrato excluído ficam ocultos','Mês do custo não pode mudar'],eps:[
+  ['GET','/cost?year&month',[S('Lista custos do mês, valor DESC'),OK('200 lista (vazia se não houver)')]],
+  ['POST','/cost',[K('Corpo válido? (mês 1–12, descrição, tipo, % 0–100, valor ≥ 0…)','400 com os campos'),K('Existe balanço mensal no ano/mês?','404 "Não foi encontrado o mês M e ano A"'),K('Existe renda no mês?','404 "Não foi encontradas entradas…"'),S('Calcula valor (FIXED ou PERCENTAGE)'),S('Salva e recalcula resumo do mês'),OK('201 custo + moneySummary')]],
+  ['PUT','/cost?id',[K('Corpo válido?','400 com os campos'),K('Custo existe e é do usuário?','404 "Custo não encontrado"'),K('Mês original do custo tem renda?','404 "Não foi encontradas entradas…"'),S('Recalcula valor no mês original'),S('Atualiza valor, %, descrição, paid, recurrent, tipo'),OK('200 custo + moneySummary')]],
+  ['DELETE','/cost?id',[K('Custo existe e é do usuário?','404 "Custo não encontrado"'),S('Exclui o custo'),S('Resumo do mês (sem renda → income 0)'),OK('200 custo excluído + moneySummary')]],
+  ['GET','/cost/recurrent/origin-destination',[S('Parâmetros: ano/mês origem e destino (todos obrigatórios)'),K('Destino tem balanço mensal?','404 "Não foi encontrado o mês M e ano A"'),K('Origem ≠ destino?','400 "O mês de origem e o mês de destino devem ser diferentes"'),K('Destino tem renda?','404 "Não foi encontradas entradas…"'),S('Pula os que já existem no destino (mesma descrição + tipo)'),S('FIXED mantém valor · PERCENTAGE = renda destino × %'),OK('200 prévia (id nulo) — nada é gravado')]],
+  ['POST','/cost/import-recurrent',[K('Corpo válido? (4 campos, meses 1–12)','400 com os campos'),S('Mesmas regras e cálculo da prévia'),S('Grava cópias no destino com paid = false'),OK('201 Created'),N('Importar 2× não duplica')]]
+ ]},
+ {c:C.map,col:3,t:'Mapeamentos de Descrição',s:'/description-mappings',rules:['Lista ordenada 1..N, sem buracos, única por usuário','CLASSIFY → categoria value · IGNORE → descarta','type nulo = CLASSIFY','Escritas com lock pessimista'],eps:[
+  ['GET','/description-mappings',[OK('200 lista por posição { id, position, pattern, type, value }')]],
+  ['GET','/description-mappings/{id}',[K('Pertence ao usuário?','404 "Mapeamento não encontrado"'),OK('200 mapeamento')]],
+  ['POST','/description-mappings',[K('pattern não vazio?','400 "A regex é obrigatória"'),K('pattern ≤ 500 chars?','400 "A regex deve ter no máximo 500 caracteres"'),K('Regex compila?','400 "Regex inválida: …"'),K('CLASSIFY: value preenchido? (IGNORE → value = nulo)','400 "O valor normalizado é obrigatório…"'),K('value (aparado) ≤ 255?','400 "O valor deve ter no máximo 255 caracteres"'),K('position nula → N+1; senão 1 ≤ pos ≤ N+1?','400 "Posição deve estar entre 1 e N+1"'),S('Insere e renumera (seguintes descem)'),OK('201 mapeamento')]],
+  ['PUT','/description-mappings/{id}',[K('Pertence ao usuário?','404 "Mapeamento não encontrado"'),K('pattern / value válidos (mesmas regras)?','400'),K('position informada e diferente: 1 ≤ pos ≤ N?','400 "Posição deve estar entre 1 e N"'),S('Move e renumera (ou só salva)'),OK('200 mapeamento')]],
+  ['DELETE','/description-mappings/{id}',[K('Pertence ao usuário?','404 "Mapeamento não encontrado"'),S('Exclui e renumera'),OK('204 No Content')]],
+  ['PUT','/description-mappings/order',[K('Corpo e ids informados?','400 "Informe a lista completa de ids na nova ordem"'),K('Sem ids nulos ou repetidos?','400 "A lista de ids não pode ter valores nulos ou repetidos"'),K('Exatamente todos os ids do usuário?','400 "A lista deve conter exatamente todos os mapeamentos do usuário (N ids)"'),S('posição = índice + 1'),OK('200 lista reordenada')]],
+  ['POST','/description-mappings/defaults',[K('Usuário ainda não tem mapeamentos?','409 "O usuário já possui mapeamentos cadastrados"'),S('Cria 39 regras: 2 IGNORE (pagamento recebido, estorno) + 37 CLASSIFY (Assinaturas, Transporte, Delivery, Amazon, Steam, Mercado Livre, Alimentação, Compras Online, Saúde)'),OK('201 lista')]],
+  ['GET','/description-mappings/preview?description',[S('Aplica regras atuais à descrição'),S('CLASSIFY → categoria · IGNORE → null + ignored=true · nenhuma → "Outros"'),OK('200 { raw, normalized, ignored, matchedMappingId, matchedPosition }'),N('Nada é gravado')]]
+ ]},
+ {c:C.cc,col:4,t:'Fatura e Despesas do Cartão',s:'/file · /credit-card-expenses',rules:['Preparo: sem acentos, trim, remove "- parcela…"','Match: 1ª regra por posição (find, sem caixa/acentos)','Sem match → "Outros"','Parcelado se descrição contém "parcela"','Relatórios ignoram categoria nula','Mudar mapeamento não altera o já gravado'],eps:[
+  ['POST','/file/invoices (multipart)',[K('1 ≤ mês ≤ 12?','400 "O mês M é inválido"'),K('2000 ≤ ano ≤ ano atual?','400 "O ano A é inválido"'),K('É CSV? (Content-Type text/csv ou nome .csv)','400 "Formato de arquivo não suportado. Envie um arquivo CSV"'),S('Trava o usuário no banco até o commit (uploads do mesmo usuário em fila)'),K('CSV legível? (cabeçalho; data ISO; descrição; valor BR/US)','400 "Erro ao ler arquivo"'),S('Normaliza cada linha com as regras do usuário'),S('Descarta linhas IGNORE'),S('APAGA todas as despesas do mês da fatura'),S('Grava as novas despesas'),OK('204 No Content'),N('Reenvio do mesmo mês substitui a fatura')]],
+  ['GET','/credit-card-expenses?invoiceYear&invoiceMonth',[S('Agrupa por categoria; soma total'),S('Grupos por total DESC · itens por valor DESC'),OK('200 [{ normalizedDescription, totalAmount, expensesDetails }]')]],
+  ['GET','/credit-card-expenses/available-months',[S('Ano/mês distintos com fatura'),OK('200 anos DESC · meses ASC (nomes PT)')]],
+  ['GET','/credit-card-expenses/graph/total-amount-by-month',[S('Parâmetros opcionais; padrão: (hoje − 12 meses) até hoje'),K('Mês informado entre 1 e 12?','400 "O mês M é inválido"'),K('Início ≤ fim?','400 "O período inicial deve ser anterior ou igual ao período final"'),OK('200 [{ invoiceMonth, invoiceYear, total }] cronológico')]],
+  ['GET','/credit-card-expenses/graph/top-expenses-evolution',[S('Janela fixa: últimos 12 meses'),S('Escolhe as 8 categorias de maior soma'),OK('200 [{ category, year, month, total }]')]],
+  ['GET','/credit-card-expenses/percentage?month&year',[S('% categoria = Σ categoria × 100 ÷ Σ mês'),OK('200 lista DESC (vazia sem dados)')]],
+  ['GET','/credit-card-expenses/installment-percentage?month&year',[S('% parcelado e % à vista sobre o total do mês'),OK('200 { installmentPercentage, nonInstallmentPercentage } (corpo vazio sem dados)')]],
+  ['PUT','/credit-card-expenses/reprocessing-descriptions',[S('Carrega TODAS as despesas do usuário'),S('Reaplica categoria e flag de parcelado'),S('IGNORE agora → categoria nula (não apaga)'),OK('200'),N('Linhas descartadas no upload não voltam: reenvie a fatura')]]
+ ]}
+];
+
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const chainEl=document.getElementById('chain');
+chain.forEach(r=>{
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<div class="lbl">${r.lbl}</div>`+r.items.map(i=>i.a
+    ?`<div class="arrow">${esc(i.a)}<i>▶</i></div>`
+    :`<div class="node" style="--c:${i.c}"><b>${esc(i.t)}</b><small>${esc(i.s)}</small></div>`).join('');
+  chainEl.appendChild(row);
+});
+const grid=document.getElementById('grid');
+const built=domains.map(d=>{
+  const el=document.createElement('div');el.className='domain';el.style.setProperty('--c',d.c);
+  const eps=d.eps.map(([m,p,steps])=>`<div class="ep"><div class="eph"><span class="m ${m}">${m}</span><span class="path">${esc(p)}</span></div><div class="flow">${
+    steps.map(st=>{
+      const cls=st.k==='c'?'c':st.k==='ok'?'ok':st.k==='n'?'n':'';
+      let h=`<div class="st ${cls}"><div class="txt">${st.k==='ok'?`<span class="pill s">${esc(st.t)}</span>`:esc(st.t)}</div>`;
+      if(st.e) h+=`<div class="br"><span class="no">✗ ${st.w?'⚠':''}→</span><span class="pill ${st.w?'w':'e'}">${esc(st.e)}</span></div>`;
+      return h+'</div>';
+    }).join('')}</div></div>`).join('');
+  el.innerHTML=`<div class="dhead">${esc(d.t)}<small>${esc(d.s)}</small></div><div class="dbody"><ul class="rules">${d.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${eps}</div>`;
+  // peso aproximado da altura do domínio, usado para equilibrar as colunas
+  const weight=d.rules.length+d.eps.reduce((a,[,,s])=>a+3+s.length+s.filter(x=>x.e).length,0);
+  return {d,el,weight};
+});
+
+// Número de colunas conforme a largura: 1 (celular) até 5 (telas largas).
+// Com 5 colunas usa a distribuição fixa (d.col); com menos, coloca cada domínio
+// na coluna mais baixa, mantendo a ordem de leitura.
+let currentCols=0;
+function layout(){
+  const w=grid.clientWidth;
+  const n=Math.max(1,Math.min(5,Math.floor((w+26)/350)));
+  if(n===currentCols) return;
+  currentCols=n;
+  grid.replaceChildren();
+  const cols=Array.from({length:n},()=>{const c=document.createElement('div');c.className='col';grid.appendChild(c);return c;});
+  if(n===5){ built.forEach(b=>cols[b.d.col].appendChild(b.el)); return; }
+  const h=new Array(n).fill(0);
+  built.forEach(b=>{const i=h.indexOf(Math.min(...h));cols[i].appendChild(b.el);h[i]+=b.weight;});
+}
+layout();
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,100);});
+</script>
+</body>
+</html>

@@ -14,8 +14,11 @@ import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import pedro.cost.control.domain.balance.entities.MonthlyBalance;
+import pedro.cost.control.domain.contract.entities.EmploymentContract;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
 import pedro.cost.control.domain.user.entities.User;
 
@@ -44,8 +47,17 @@ public class Cost {
     @Column(name = "calculation_type", nullable = false)
     private CostCalculationType calculationType;
 
+    /**
+     * Cópia do nome de {@link #costDescription}, mantida sincronizada pelo {@code CostDescriptionService}.
+     */
     @Column(name = "description", nullable = false)
     private String description;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cost_description_id")
+    private CostDescription costDescription;
 
     @Column(name = "paid", nullable = false)
     private Boolean paid = false;
@@ -60,4 +72,10 @@ public class Cost {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "archived_contract_id")
+    private EmploymentContract archivedWithContract;
 }

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import pedro.cost.control.config.exceptions.BadRequestException;
 import pedro.cost.control.domain.balance.entities.MonthlyBalance;
 import pedro.cost.control.domain.balance.services.MonthlyBalanceService;
+import pedro.cost.control.domain.calendar.services.BusinessDayService;
 import pedro.cost.control.domain.contract.dtos.ContractSummaryDTO;
 import pedro.cost.control.domain.contract.enums.ContractType;
 import pedro.cost.control.domain.contract.services.EmploymentContractService;
@@ -21,11 +22,13 @@ public class IncomeCreationContextFactory {
     private final EmploymentContractService employmentContractService;
     private final MonthlyBalanceService monthlyBalanceService;
     private final IncomeAmountResolver incomeAmountResolver;
+    private final BusinessDayService businessDayService;
 
     public IncomeCreationContext create(IncomeInputCreateDTO dto, User user) {
         ContractSummaryDTO contract = employmentContractService.getOpenedEmploymentContract(dto.getReferenceDate(), user.getId());
 
         checkIncomeCreateCorrespondsTheCurrentContract(dto.getContractType(), contract);
+        fillPjBusinessDaysIfMissing(dto, contract);
 
         MonthlyBalance balance = monthlyBalanceService.getOrCreateMonthlyBalance(
                 dto.getReferenceDate().getYear(),
@@ -41,6 +44,15 @@ public class IncomeCreationContextFactory {
                 .monthlyBalance(balance)
                 .amount(amount)
                 .build();
+    }
+
+    /** Sem dias úteis informados, usa os dias úteis do mês anterior (calendário de São Paulo). */
+    private void fillPjBusinessDaysIfMissing(IncomeInputCreateDTO dto, ContractSummaryDTO currentContract) {
+        boolean isPj = ContractType.PJ.name().equals(currentContract.getContractType());
+        Integer businessDays = dto.getBusinessDays();
+        if (isPj && (businessDays == null || businessDays <= 0)) {
+            dto.setBusinessDays(businessDayService.businessDaysWorkedBefore(dto.getReferenceDate()));
+        }
     }
 
     private void checkIncomeCreateCorrespondsTheCurrentContract(ContractType contractTypeToCreate, ContractSummaryDTO currentContract) {

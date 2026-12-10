@@ -19,6 +19,7 @@ import lombok.Setter;
 import pedro.cost.control.domain.user.entities.User;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -47,4 +48,7 @@ public abstract class EmploymentContract {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }

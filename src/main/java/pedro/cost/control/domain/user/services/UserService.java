@@ -33,6 +33,10 @@ public class UserService {
             throw new ConflictException("Email já cadastrado");
         }
 
+        if (userRepository.existsByUsername(request.username())) {
+            throw new ConflictException("Username já cadastrado");
+        }
+
         User user = User.builder()
                 .email(request.email())
                 .username(request.username())

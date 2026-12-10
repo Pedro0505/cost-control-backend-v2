@@ -2,7 +2,6 @@ package pedro.cost.control.domain.cost.assemblers;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import pedro.cost.control.domain.cashflow.dtos.BalanceSummaryOutputDTO;
 import pedro.cost.control.domain.cashflow.services.FinancialBalanceService;
 import pedro.cost.control.domain.cost.dtos.CostOutputDTO;
 import pedro.cost.control.domain.cost.dtos.CostSummaryOutputDTO;
@@ -27,9 +26,7 @@ public class CostSummaryAssembler {
         CostSummaryOutputDTO dto = costMapper.costToCostSummaryOutputDTO(cost);
 
         List<CostOutputDTO> costs = costRepository.findAllCostByYearMonth(year, month, userId);
-        BalanceSummaryOutputDTO summary = financialBalanceService.calculateFinancialSummaryByMonth(costs, year, month, userId);
-
-        dto.setMoneySummary(summary.getMoneySummary());
+        dto.setMoneySummary(financialBalanceService.calculateMoneySummaryAllowingNoIncome(costs, year, month, userId));
 
         return dto;
     }

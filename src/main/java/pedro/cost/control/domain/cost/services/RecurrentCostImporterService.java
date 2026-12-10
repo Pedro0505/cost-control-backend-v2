@@ -3,6 +3,7 @@ package pedro.cost.control.domain.cost.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pedro.cost.control.common.MonetaryCalculationRules;
+import pedro.cost.control.config.exceptions.BadRequestException;
 import pedro.cost.control.domain.balance.entities.MonthlyBalance;
 import pedro.cost.control.domain.cost.dtos.ImportCostRecurrentInputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
@@ -12,10 +13,14 @@ import pedro.cost.control.domain.income.services.IncomeService;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class RecurrentCostImporterService {
+
     private final CostRepository costRepository;
     private final IncomeService incomeService;
 
@@ -40,33 +45,38 @@ public class RecurrentCostImporterService {
             MonthlyBalance targetMonthlyBalance,
             Long userId
     ) {
-        List<Cost> sourceCosts = findSourceCosts(sourceReferenceYear, sourceReferenceMonth, userId);
-        BigDecimal targetIncome = findTargetIncome(targetReferenceYear, targetReferenceMonth, userId);
+        if (sourceReferenceYear.equals(targetReferenceYear) && sourceReferenceMonth.equals(targetReferenceMonth)) {
+            throw new BadRequestException("O mês de origem e o mês de destino devem ser diferentes");
+        }
+
+        List<Cost> sourceCosts = costRepository.findAllRecurrentCostByYearMonth(sourceReferenceYear, sourceReferenceMonth, userId);
+        BigDecimal targetIncome = incomeService.getTotalIncomeByYearAndMonth(targetReferenceYear, targetReferenceMonth, userId);
+
+        Set<String> existingInTarget = costRepository.findAllCostEntitiesByYearMonth(targetReferenceYear, targetReferenceMonth, userId)
+                .stream()
+                .map(RecurrentCostImporterService::duplicityKey)
+                .collect(Collectors.toSet());
 
         return sourceCosts.stream()
+                .filter(cost -> !existingInTarget.contains(duplicityKey(cost)))
                 .map(cost -> cloneAndRecalculate(cost, targetMonthlyBalance, targetIncome))
                 .toList();
     }
 
-    private List<Cost> findSourceCosts(Integer referenceYear, Integer referenceMonth, Long userId) {
-        return costRepository.findAllRecurrentCostByYearMonth(referenceYear, referenceMonth, userId);
-    }
-
-    private BigDecimal findTargetIncome(Integer referenceYear, Integer referenceMonth, Long userId) {
-        return incomeService.getTotalIncomeByYearAndMonth(referenceYear, referenceMonth, userId);
+    private static String duplicityKey(Cost cost) {
+        return cost.getCalculationType() + "|" + cost.getDescription().trim().toLowerCase(Locale.ROOT);
     }
 
     private Cost cloneAndRecalculate(Cost source, MonthlyBalance targetBalance, BigDecimal targetIncome) {
-        BigDecimal amount = calculateAmount(source, targetIncome);
-
         return Cost.builder()
-                .amount(amount)
+                .amount(calculateAmount(source, targetIncome))
                 .percentage(source.getPercentage())
                 .calculationType(source.getCalculationType())
                 .description(source.getDescription())
+                .costDescription(source.getCostDescription())
                 .recurrent(source.getRecurrent())
                 .monthlyBalance(targetBalance)
-                .paid(source.getPaid())
+                .paid(false)
                 .user(source.getUser())
                 .build();
     }
@@ -76,12 +86,6 @@ public class RecurrentCostImporterService {
             return cost.getAmount();
         }
 
-        BigDecimal percentageFactor = cost.getPercentage().divide(
-                BigDecimal.valueOf(100),
-                MonetaryCalculationRules.MONEY_SCALE,
-                MonetaryCalculationRules.MONEY_ROUNDING
-        );
-
-        return targetIncome.multiply(percentageFactor);
+        return MonetaryCalculationRules.applyPercentage(targetIncome, cost.getPercentage());
     }
 }

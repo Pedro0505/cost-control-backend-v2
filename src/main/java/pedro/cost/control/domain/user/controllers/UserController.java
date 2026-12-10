@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.user.controllers;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,7 @@ public class UserController {
 
     @Operation(security = {})
     @PostMapping("/register")
-    public ResponseEntity<Void> register(@RequestBody UserRegisterRequest request) {
+    public ResponseEntity<Void> register(@Valid @RequestBody UserRegisterRequest request) {
         userService.register(request);
 
         return ResponseEntity
@@ -32,7 +33,7 @@ public class UserController {
 
     @Operation(security = {})
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody UserLoginRequest request) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody UserLoginRequest request) {
         return ResponseEntity.ok(userService.login(request));
     }
 

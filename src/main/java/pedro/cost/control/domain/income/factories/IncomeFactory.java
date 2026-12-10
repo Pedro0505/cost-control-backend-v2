@@ -5,6 +5,8 @@ import pedro.cost.control.domain.income.contexts.IncomeCreationContext;
 import pedro.cost.control.domain.income.entities.Income;
 import pedro.cost.control.domain.user.entities.User;
 
+import java.math.BigDecimal;
+
 @Component
 public class IncomeFactory {
     public Income create(IncomeCreationContext context, User user) {
@@ -14,6 +16,8 @@ public class IncomeFactory {
         income.setReferenceDate(context.getInput().getReferenceDate());
         income.setDescription(context.getInput().getDescription());
         income.setAmount(context.getAmount());
+        BigDecimal informedAmount = context.getInput().getAmount();
+        income.setManualAmount(informedAmount != null && informedAmount.compareTo(BigDecimal.ZERO) > 0);
         income.setUser(user);
         return income;
     }

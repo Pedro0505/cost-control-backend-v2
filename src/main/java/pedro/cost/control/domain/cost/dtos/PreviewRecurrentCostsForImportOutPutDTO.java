@@ -18,4 +18,5 @@ public class PreviewRecurrentCostsForImportOutPutDTO {
     private BigDecimal amount;
     private BigDecimal percentage;
     private String description;
+    private Long costDescriptionId;
 }

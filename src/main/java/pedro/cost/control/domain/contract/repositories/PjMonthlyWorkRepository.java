@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pedro.cost.control.domain.contract.entities.PjMonthlyWork;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -38,4 +39,24 @@ public interface PjMonthlyWorkRepository extends JpaRepository<PjMonthlyWork, Lo
             @Param("incomeId") Long incomeId,
             @Param("userId") Long userId
     );
+
+    @Query("""
+        SELECT pmw
+        FROM PjMonthlyWork pmw
+        WHERE pmw.employmentContract.id = :contractId
+          AND pmw.referenceMonth = :month
+          AND pmw.referenceYear = :year
+    """)
+    Optional<PjMonthlyWork> findByContractAndYearAndMonth(
+            @Param("contractId") Long contractId,
+            @Param("year") Integer year,
+            @Param("month") Integer month
+    );
+
+    @Query("""
+        SELECT pmw
+        FROM PjMonthlyWork pmw
+        WHERE pmw.employmentContract.id = :contractId
+    """)
+    List<PjMonthlyWork> findAllByEmploymentContractId(@Param("contractId") Long contractId);
 }

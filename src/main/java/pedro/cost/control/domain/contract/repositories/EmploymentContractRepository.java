@@ -11,6 +11,7 @@ import pedro.cost.control.domain.contract.dtos.EmploymentContractOutputDTO;
 import pedro.cost.control.domain.contract.entities.EmploymentContract;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -26,8 +27,32 @@ public interface EmploymentContractRepository extends JpaRepository<EmploymentCo
         FROM EmploymentContract ec
         WHERE :referenceDate >= ec.initDate AND (ec.endDate IS NULL OR :referenceDate <= ec.endDate)
         AND ec.user.id = :userId
+        AND ec.deletedAt IS NULL
     """)
     Optional<ContractSummaryDTO> findOpenedEmploymentContract(@Param("referenceDate") LocalDate referenceDate, @Param("userId") Long userId);
+
+    @Query(value = """
+        SELECT new pedro.cost.control.domain.contract.dtos.EmploymentContractOutputDTO(
+            ec.id,
+            ec.initDate,
+            ec.endDate,
+            ec.contractType,
+            pj.hourlyRate,
+            clt.grossSalary,
+            clt.netSalary
+        )
+        FROM EmploymentContract ec
+        LEFT JOIN EmploymentContractPj pj ON pj.id = ec.id
+        LEFT JOIN EmploymentContractClt clt ON clt.id = ec.id
+        WHERE ec.user.id = :userId
+        AND ec.deletedAt IS NULL
+    """,
+    countQuery = """
+        SELECT COUNT(ec) FROM EmploymentContract ec
+        WHERE ec.user.id = :userId
+        AND ec.deletedAt IS NULL
+    """)
+    Page<EmploymentContractOutputDTO> getAllContractsPaged(PageRequest pageable, @Param("userId") Long userId);
 
     @Query("""
         SELECT new pedro.cost.control.domain.contract.dtos.EmploymentContractOutputDTO(
@@ -42,31 +67,36 @@ public interface EmploymentContractRepository extends JpaRepository<EmploymentCo
         FROM EmploymentContract ec
         LEFT JOIN EmploymentContractPj pj ON pj.id = ec.id
         LEFT JOIN EmploymentContractClt clt ON clt.id = ec.id
+        WHERE ec.id = :id
+        AND ec.user.id = :userId
+        AND ec.deletedAt IS NULL
+    """)
+    Optional<EmploymentContractOutputDTO> findOutputByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Query("""
+        SELECT ec
+        FROM EmploymentContract ec
+        WHERE ec.id = :id
+        AND ec.user.id = :userId
+        AND ec.deletedAt IS NULL
+    """)
+    Optional<EmploymentContract> findActiveByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Query("""
+        SELECT ec
+        FROM EmploymentContract ec
         WHERE ec.user.id = :userId
+        AND ec.deletedAt IS NULL
+        ORDER BY ec.initDate
     """)
-    Page<EmploymentContractOutputDTO> getAllContractsPaged(PageRequest pageable, @Param("userId") Long userId);
+    List<EmploymentContract> findAllActiveByUserId(@Param("userId") Long userId);
 
     @Query("""
         SELECT ec
         FROM EmploymentContract ec
-        WHERE TYPE(ec) = EmploymentContractPj
-        AND (
-            :initDate BETWEEN ec.initDate AND COALESCE(ec.endDate, FUNCTION('LAST_DAY', ec.initDate))
-            OR :endDate BETWEEN ec.initDate AND COALESCE(ec.endDate, FUNCTION('LAST_DAY', ec.initDate))
-        )
-        AND ec.user.id = :userId
+        WHERE ec.user.id = :userId
+        AND ec.deletedAt IS NOT NULL
+        ORDER BY ec.initDate
     """)
-    Optional<EmploymentContract> findContractPjOverlap(
-            @Param("initDate") LocalDate initDate,
-            @Param("endDate") LocalDate endDate,
-            @Param("userId") Long userId
-    );
-
-    @Query("""
-        SELECT ec
-        FROM EmploymentContract ec
-        WHERE ec.endDate IS NULL
-        AND ec.user.id = :userId
-    """)
-    Optional<EmploymentContract> findEmploymentContractOpened(@Param("userId") Long userId);
+    List<EmploymentContract> findAllDeletedByUserId(@Param("userId") Long userId);
 }

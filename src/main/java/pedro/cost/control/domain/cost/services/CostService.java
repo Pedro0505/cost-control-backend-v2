@@ -15,6 +15,7 @@ import pedro.cost.control.domain.cost.dtos.ImportCostRecurrentInputDTO;
 import pedro.cost.control.domain.cost.dtos.PreviewRecurrentCostsForImportOutPutDTO;
 import pedro.cost.control.domain.cost.dtos.UpdateCostInputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
+import pedro.cost.control.domain.cost.entities.CostDescription;
 import pedro.cost.control.domain.cost.factories.CostCreationContextFactory;
 import pedro.cost.control.domain.cost.factories.CostFactory;
 import pedro.cost.control.domain.cost.factories.CostUpdateAmountFactory;
@@ -35,11 +36,13 @@ public class CostService {
     private final CostFactory costFactory;
     private final CostUpdateAmountFactory costUpdateAmountFactory;
     private final CostMapper costMapper;
+    private final CostDescriptionService costDescriptionService;
 
     @Transactional
     public CostSummaryOutputDTO create(CreateCostInputDTO dto, CustomUserDetails user) {
         CostCreationContext context = costCreationContextFactory.create(dto, user.getId());
-        Cost cost = costFactory.create(context, user.getUser());
+        CostDescription costDescription = costDescriptionService.resolve(dto.getCostDescriptionId(), dto.getDescription(), user.getUser());
+        Cost cost = costFactory.create(context, costDescription, user.getUser());
         Cost saved = costRepository.save(cost);
 
         return costSummaryAssembler.assemble(saved, user.getId());
@@ -63,9 +66,14 @@ public class CostService {
         Cost cost = findCostByIdAndUserId(id, userId);
         BigDecimal updateAmount = costUpdateAmountFactory.getUpdateAmount(cost, updateCostInputDTO, userId);
 
+        CostDescription costDescription = costDescriptionService.resolve(
+                updateCostInputDTO.getCostDescriptionId(), updateCostInputDTO.getDescription(), cost.getUser()
+        );
+
         cost.setAmount(updateAmount);
         cost.setPercentage(updateCostInputDTO.getPercentage());
-        cost.setDescription(updateCostInputDTO.getDescription());
+        cost.setCostDescription(costDescription);
+        cost.setDescription(costDescription.getName());
         cost.setPaid(updateCostInputDTO.getPaid());
         cost.setRecurrent(updateCostInputDTO.getRecurrent());
         cost.setCalculationType(updateCostInputDTO.getCalculationType());
