@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.cost.entities;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,9 +22,12 @@ import lombok.ToString;
 import pedro.cost.control.domain.balance.entities.MonthlyBalance;
 import pedro.cost.control.domain.contract.entities.EmploymentContract;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
+import pedro.cost.control.domain.cost.share.entities.CostShare;
 import pedro.cost.control.domain.user.entities.User;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -78,4 +83,13 @@ public class Cost {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "archived_contract_id")
     private EmploymentContract archivedWithContract;
+
+    /**
+     * Partes deste custo que pertencem a outras pessoas. {@link #amount} continua sendo o total pago pelo usuário.
+     */
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "cost", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CostShare> shares = new ArrayList<>();
 }

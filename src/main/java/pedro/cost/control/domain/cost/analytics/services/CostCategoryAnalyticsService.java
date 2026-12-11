@@ -15,10 +15,12 @@ import pedro.cost.control.domain.cost.analytics.dtos.CategorySeriesDTO;
 import pedro.cost.control.domain.cost.analytics.dtos.CategoryShareDTO;
 import pedro.cost.control.domain.cost.analytics.dtos.CategoryVariationStatus;
 import pedro.cost.control.domain.cost.analytics.dtos.CostCategoryAggregate;
+import pedro.cost.control.domain.cost.analytics.dtos.CostShareCategoryAggregate;
 import pedro.cost.control.domain.cost.analytics.dtos.MonthTotalsDTO;
 import pedro.cost.control.domain.cost.entities.CostDescription;
 import pedro.cost.control.domain.cost.repositories.CostRepository;
 import pedro.cost.control.domain.cost.services.CostDescriptionService;
+import pedro.cost.control.domain.cost.share.repositories.CostShareRepository;
 import pedro.cost.control.domain.income.services.IncomeService;
 
 import java.math.BigDecimal;
@@ -35,6 +37,9 @@ import java.util.stream.Collectors;
 
 /**
  * Agregações dos custos por categoria (descrição do catálogo) para os gráficos da tela de análise.
+ * <p>
+ * Os valores consideram apenas a parte do usuário: as partes de outras pessoas ({@code CostShare})
+ * são deduzidas do total pago em cada custo.
  */
 @Service
 @RequiredArgsConstructor
@@ -52,8 +57,11 @@ public class CostCategoryAnalyticsService {
     private final CostRepository costRepository;
     private final IncomeService incomeService;
     private final CostDescriptionService costDescriptionService;
+    private final CostShareRepository costShareRepository;
 
     private record CategoryKey(Long id, String name) {}
+
+    private record AggregateKey(Integer year, Integer month, Long costDescriptionId, Boolean paid, Boolean recurrent) {}
 
     /** Acumulador mutável usado para somar as linhas agregadas de uma categoria. */
     private static final class Totals {
@@ -251,8 +259,35 @@ public class CostCategoryAnalyticsService {
 
     // ------------------------------------------------------------------ helpers
 
+    /** Linhas agregadas já com as partes de outras pessoas deduzidas (apenas o que é do usuário). */
     private List<CostCategoryAggregate> findAggregates(YearMonth start, YearMonth end, Long userId) {
-        return costRepository.findCategoryAggregatesByPeriod(key(start), key(end), userId);
+        List<CostCategoryAggregate> rows = costRepository.findCategoryAggregatesByPeriod(key(start), key(end), userId);
+        Map<AggregateKey, BigDecimal> sharedByKey = costShareRepository
+                .findCategoryShareAggregatesByPeriod(key(start), key(end), userId).stream()
+                .collect(Collectors.toMap(
+                        share -> new AggregateKey(share.year(), share.month(), share.costDescriptionId(), share.paid(), share.recurrent()),
+                        CostShareCategoryAggregate::total,
+                        BigDecimal::add
+                ));
+
+        if (sharedByKey.isEmpty()) {
+            return rows;
+        }
+
+        return rows.stream()
+                .map(row -> {
+                    BigDecimal shared = sharedByKey.get(
+                            new AggregateKey(row.year(), row.month(), row.costDescriptionId(), row.paid(), row.recurrent())
+                    );
+                    if (shared == null) {
+                        return row;
+                    }
+                    return new CostCategoryAggregate(
+                            row.year(), row.month(), row.costDescriptionId(), row.name(),
+                            row.paid(), row.recurrent(), row.total().subtract(shared), row.costCount()
+                    );
+                })
+                .toList();
     }
 
     private Map<YearMonth, BigDecimal> incomeByMonth(YearMonth start, YearMonth end, Long userId) {

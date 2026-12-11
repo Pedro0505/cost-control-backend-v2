@@ -12,9 +12,13 @@ import java.util.List;
 public interface CostMapper {
     @Mapping(target = "costDescriptionId", source = "costDescription.id")
     @Mapping(target = "moneySummary", ignore = true)
+    @Mapping(target = "sharedAmount", ignore = true)
+    @Mapping(target = "ownAmount", ignore = true)
+    @Mapping(target = "shares", ignore = true)
     CostSummaryOutputDTO costToCostSummaryOutputDTO(Cost cost);
 
     @Mapping(target = "costDescriptionId", source = "costDescription.id")
+    @Mapping(target = "sharedAmount", expression = "java(pedro.cost.control.domain.cost.share.services.CostShareService.sharedAmount(cost))")
     PreviewRecurrentCostsForImportOutPutDTO costToPreviewRecurrentCostsForImportOutPutDTO(Cost cost);
 
     List<PreviewRecurrentCostsForImportOutPutDTO> costToPreviewRecurrentCostsForImportOutPutDTO(List<Cost> cost);

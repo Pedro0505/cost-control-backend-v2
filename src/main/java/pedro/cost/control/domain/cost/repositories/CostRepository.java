@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import pedro.cost.control.domain.cost.analytics.dtos.CostCategoryAggregate;
 import pedro.cost.control.domain.cost.dtos.CostOutputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
+import pedro.cost.control.domain.cost.enums.CostCalculationType;
 
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +75,23 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
     List<Cost> findAllPercentageCostByYearMonth(
             @Param("year") Integer year,
             @Param("month") Integer month,
+            @Param("userId") Long userId
+    );
+
+    /**
+     * Meses (chave {@code ano * 100 + mês}) em que já existe um custo equivalente: mesmo tipo de cálculo e mesma
+     * descrição normalizada. Usado para detectar duplicidade na exportação de um custo.
+     */
+    @Query(value = """
+            SELECT DISTINCT (c.monthlyBalance.referenceYear * 100 + c.monthlyBalance.referenceMonth) FROM Cost c
+            WHERE c.user.id = :userId
+            AND c.archivedWithContract IS NULL
+            AND c.calculationType = :calculationType
+            AND LOWER(TRIM(c.description)) = :normalizedDescription
+            """)
+    List<Integer> findYearMonthKeysWithEquivalentCost(
+            @Param("calculationType") CostCalculationType calculationType,
+            @Param("normalizedDescription") String normalizedDescription,
             @Param("userId") Long userId
     );
 

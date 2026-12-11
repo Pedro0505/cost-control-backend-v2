@@ -21,6 +21,7 @@ import pedro.cost.control.domain.cost.factories.CostFactory;
 import pedro.cost.control.domain.cost.factories.CostUpdateAmountFactory;
 import pedro.cost.control.domain.cost.mappers.CostMapper;
 import pedro.cost.control.domain.cost.repositories.CostRepository;
+import pedro.cost.control.domain.cost.share.services.CostShareService;
 import pedro.cost.control.security.CustomUserDetails;
 
 import java.math.BigDecimal;
@@ -37,12 +38,14 @@ public class CostService {
     private final CostUpdateAmountFactory costUpdateAmountFactory;
     private final CostMapper costMapper;
     private final CostDescriptionService costDescriptionService;
+    private final CostShareService costShareService;
 
     @Transactional
     public CostSummaryOutputDTO create(CreateCostInputDTO dto, CustomUserDetails user) {
         CostCreationContext context = costCreationContextFactory.create(dto, user.getId());
         CostDescription costDescription = costDescriptionService.resolve(dto.getCostDescriptionId(), dto.getDescription(), user.getUser());
         Cost cost = costFactory.create(context, costDescription, user.getUser());
+        costShareService.replaceShares(cost, dto.getShares(), user.getUser());
         Cost saved = costRepository.save(cost);
 
         return costSummaryAssembler.assemble(saved, user.getId());
@@ -78,6 +81,12 @@ public class CostService {
         cost.setRecurrent(updateCostInputDTO.getRecurrent());
         cost.setCalculationType(updateCostInputDTO.getCalculationType());
 
+        if (updateCostInputDTO.getShares() != null) {
+            costShareService.replaceShares(cost, updateCostInputDTO.getShares(), cost.getUser());
+        } else {
+            costShareService.validateTotal(cost);
+        }
+
         costRepository.save(cost);
 
         return costSummaryAssembler.assemble(cost, userId);
@@ -88,7 +97,7 @@ public class CostService {
     }
 
     public List<CostOutputDTO> getAllCostByYearMonth(Integer year, Integer month, Long userId) {
-        return costRepository.findAllCostByYearMonth(year, month, userId);
+        return costShareService.enrich(costRepository.findAllCostByYearMonth(year, month, userId));
     }
 
     @Transactional

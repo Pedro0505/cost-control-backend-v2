@@ -5,8 +5,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import pedro.cost.control.domain.cashflow.dtos.MoneySummaryOutputDTO;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
+import pedro.cost.control.domain.cost.share.dtos.CostShareOutputDTO;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @NoArgsConstructor
 @Getter
@@ -21,4 +23,9 @@ public class CostSummaryOutputDTO {
     private Boolean paid;
     private MoneySummaryOutputDTO moneySummary;
     private BigDecimal percentage;
+    /** Soma das partes de outras pessoas neste custo. */
+    private BigDecimal sharedAmount;
+    /** Parte que é realmente do usuário ({@code amount - sharedAmount}). */
+    private BigDecimal ownAmount;
+    private List<CostShareOutputDTO> shares;
 }

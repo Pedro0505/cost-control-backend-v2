@@ -19,4 +19,6 @@ public class PreviewRecurrentCostsForImportOutPutDTO {
     private BigDecimal percentage;
     private String description;
     private Long costDescriptionId;
+    /** Soma das partes de outras pessoas que serão copiadas junto com o custo. */
+    private BigDecimal sharedAmount;
 }

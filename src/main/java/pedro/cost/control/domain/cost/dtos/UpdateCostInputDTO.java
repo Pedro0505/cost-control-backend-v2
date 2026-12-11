@@ -3,6 +3,7 @@ package pedro.cost.control.domain.cost.dtos;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -12,8 +13,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
+import pedro.cost.control.domain.cost.share.dtos.CostShareInputDTO;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -45,6 +48,13 @@ public class UpdateCostInputDTO {
 
     @NotNull
     private Boolean paid;
+
+    /**
+     * Partes do custo que pertencem a outras pessoas (o {@code amount} é o total pago).
+     * Na atualização: {@code null} mantém as divisões atuais; lista vazia remove todas.
+     */
+    @Valid
+    private List<CostShareInputDTO> shares;
 
     @AssertTrue(message = "Informe uma descrição existente (costDescriptionId) ou o nome de uma nova (description)")
     @JsonIgnore

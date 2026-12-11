@@ -40,6 +40,10 @@ public class MonthlyBalanceService {
         return monthlyBalance.orElseGet(() -> save(monthlyBalanceToCreate));
     }
 
+    /** Meses do usuário que têm renda atribuída (de contratos não excluídos). */
+    public List<MonthlyBalance> findAllWithIncomeRelation(Long userId) {
+        return monthlyBalanceRepository.findAllMonthlyBalanceWithIncomeRelation(userId);
+    }
 
     public List<AvailableBalanceYearMonth> getAllMonthlyBalanceWithIncomeRelation(Long userId) {
         List<MonthlyBalance> monthlyBalanceWithIncomeRelation = monthlyBalanceRepository.findAllMonthlyBalanceWithIncomeRelation(userId);

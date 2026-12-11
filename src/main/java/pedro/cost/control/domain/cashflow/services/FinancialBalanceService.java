@@ -9,6 +9,8 @@ import pedro.cost.control.domain.income.services.IncomeService;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -17,35 +19,43 @@ public class FinancialBalanceService {
 
     public BalanceSummaryOutputDTO calculateFinancialSummaryByMonth(List<CostOutputDTO> costs, Integer year, Integer month, Long userId) {
         BigDecimal income = incomeService.getTotalIncomeByYearAndMonth(year, month, userId);
-        BigDecimal expense = calculateExpense(costs);
-        BigDecimal balance = calculateBalance(income, expense);
 
         return BalanceSummaryOutputDTO.builder()
-                .moneySummary(buildMoneySummary(balance, expense, income))
+                .moneySummary(buildMoneySummary(costs, income))
                 .costs(costs)
                 .build();
     }
 
     public MoneySummaryOutputDTO calculateMoneySummaryAllowingNoIncome(List<CostOutputDTO> costs, Integer year, Integer month, Long userId) {
         BigDecimal income = incomeService.findTotalIncomeByYearAndMonth(year, month, userId).orElse(BigDecimal.ZERO);
-        BigDecimal expense = calculateExpense(costs);
 
-        return buildMoneySummary(calculateBalance(income, expense), expense, income);
+        return buildMoneySummary(costs, income);
     }
 
-    private BigDecimal calculateExpense(List<CostOutputDTO> costs) {
-        return costs.stream().map(CostOutputDTO::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
+    /**
+     * {@code costs} deve vir enriquecido com as divisões (ver {@code CostShareService#enrich}).
+     */
+    private MoneySummaryOutputDTO buildMoneySummary(List<CostOutputDTO> costs, BigDecimal income) {
+        BigDecimal expense = sum(costs, CostOutputDTO::getAmount);
+        BigDecimal receivable = sum(costs, CostOutputDTO::getSharedAmount);
+        BigDecimal receivablePending = sum(costs, CostOutputDTO::getPendingReimbursement);
+        BigDecimal ownExpense = expense.subtract(receivable);
 
-    private BigDecimal calculateBalance(BigDecimal income, BigDecimal expense) {
-        return income.subtract(expense);
-    }
-
-    private MoneySummaryOutputDTO buildMoneySummary(BigDecimal balance, BigDecimal expense, BigDecimal income) {
         return MoneySummaryOutputDTO.builder()
-                .balance(balance)
-                .expense(expense)
                 .income(income)
+                .expense(expense)
+                .balance(income.subtract(expense))
+                .ownExpense(ownExpense)
+                .receivable(receivable)
+                .receivablePending(receivablePending)
+                .projectedBalance(income.subtract(ownExpense))
                 .build();
+    }
+
+    private static BigDecimal sum(List<CostOutputDTO> costs, Function<CostOutputDTO, BigDecimal> getter) {
+        return costs.stream()
+                .map(getter)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
