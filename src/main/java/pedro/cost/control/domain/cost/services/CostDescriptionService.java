@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import pedro.cost.control.config.exceptions.BadRequestException;
 import pedro.cost.control.config.exceptions.ConflictException;
 import pedro.cost.control.config.exceptions.ResourceNotFoundException;
+import pedro.cost.control.domain.cost.category.entities.CostCategory;
+import pedro.cost.control.domain.cost.category.services.CostCategoryService;
 import pedro.cost.control.domain.cost.dtos.CostDescriptionOutputDTO;
 import pedro.cost.control.domain.cost.entities.CostDescription;
 import pedro.cost.control.domain.cost.repositories.CostDescriptionRepository;
@@ -19,6 +21,7 @@ import java.util.Locale;
 public class CostDescriptionService {
 
     private final CostDescriptionRepository costDescriptionRepository;
+    private final CostCategoryService costCategoryService;
 
     public record CreationResult(CostDescriptionOutputDTO description, boolean created) {}
 
@@ -96,6 +99,21 @@ public class CostDescriptionService {
                 .orElseGet(() -> save(cleanName, normalizedName, user));
     }
 
+    @Transactional
+    public CostDescriptionOutputDTO assignCategory(Long id, Long costCategoryId, String categoryName, User user) {
+        CostDescription description = findByIdAndUserId(id, user.getId());
+        applyCategory(description, costCategoryId, categoryName, user);
+
+        return toOutput(description);
+    }
+
+    @Transactional
+    public void applyCategory(CostDescription description, Long costCategoryId, String categoryName, User user) {
+        CostCategory category = costCategoryService.resolve(costCategoryId, categoryName, user);
+        description.setCostCategory(category);
+        costDescriptionRepository.save(description);
+    }
+
     public CostDescription findByIdAndUserId(Long id, Long userId) {
         return costDescriptionRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Descrição de custo não encontrada"));
@@ -110,10 +128,13 @@ public class CostDescriptionService {
     }
 
     private CostDescriptionOutputDTO toOutput(CostDescription description) {
+        CostCategory category = description.getCostCategory();
         return new CostDescriptionOutputDTO(
                 description.getId(),
                 description.getName(),
-                costDescriptionRepository.countCostsUsing(description.getId())
+                costDescriptionRepository.countCostsUsing(description.getId()),
+                category == null ? null : category.getId(),
+                category == null ? null : category.getName()
         );
     }
 

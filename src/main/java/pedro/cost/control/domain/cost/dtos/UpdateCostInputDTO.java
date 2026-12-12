@@ -34,6 +34,14 @@ public class UpdateCostInputDTO {
     @NotNull
     private CostCalculationType calculationType;
 
+    private Long costCategoryId;
+
+    @Size(max = 255, message = "O nome da categoria deve ter no máximo 255 caracteres")
+    private String categoryName;
+
+    private Boolean applyCategory;
+
+
     @NotNull
     @Min(value = 0, message = "O total mínimo é zero")
     private BigDecimal amount;

@@ -59,4 +59,28 @@ public interface PjMonthlyWorkRepository extends JpaRepository<PjMonthlyWork, Lo
         WHERE pmw.employmentContract.id = :contractId
     """)
     List<PjMonthlyWork> findAllByEmploymentContractId(@Param("contractId") Long contractId);
+
+    @Query("""
+        SELECT pmw
+        FROM PjMonthlyWork pmw
+        JOIN pmw.employmentContract ec
+        WHERE ec.user.id = :userId
+          AND ec.deletedAt IS NULL
+    """)
+    List<PjMonthlyWork> findAllActiveByUserId(@Param("userId") Long userId);
+
+    @Query("""
+        SELECT pmw
+        FROM PjMonthlyWork pmw
+        JOIN pmw.employmentContract ec
+        WHERE ec.user.id = :userId
+          AND ec.deletedAt IS NULL
+          AND pmw.referenceYear = :year
+          AND pmw.referenceMonth = :month
+    """)
+    List<PjMonthlyWork> findAllActiveByUserIdAndYearMonth(
+            @Param("userId") Long userId,
+            @Param("year") Integer year,
+            @Param("month") Integer month
+    );
 }

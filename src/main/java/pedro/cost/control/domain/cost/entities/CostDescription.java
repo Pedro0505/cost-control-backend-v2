@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import pedro.cost.control.domain.cost.category.entities.CostCategory;
 import pedro.cost.control.domain.user.entities.User;
 
 /**
@@ -49,4 +50,8 @@ public class CostDescription {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cost_category_id")
+    private CostCategory costCategory;
 }

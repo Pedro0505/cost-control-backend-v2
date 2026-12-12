@@ -44,6 +44,9 @@ public class CostService {
     public CostSummaryOutputDTO create(CreateCostInputDTO dto, CustomUserDetails user) {
         CostCreationContext context = costCreationContextFactory.create(dto, user.getId());
         CostDescription costDescription = costDescriptionService.resolve(dto.getCostDescriptionId(), dto.getDescription(), user.getUser());
+        if (Boolean.TRUE.equals(dto.getApplyCategory())) {
+            costDescriptionService.applyCategory(costDescription, dto.getCostCategoryId(), dto.getCategoryName(), user.getUser());
+        }
         Cost cost = costFactory.create(context, costDescription, user.getUser());
         costShareService.replaceShares(cost, dto.getShares(), user.getUser());
         Cost saved = costRepository.save(cost);
@@ -72,6 +75,11 @@ public class CostService {
         CostDescription costDescription = costDescriptionService.resolve(
                 updateCostInputDTO.getCostDescriptionId(), updateCostInputDTO.getDescription(), cost.getUser()
         );
+        if (Boolean.TRUE.equals(updateCostInputDTO.getApplyCategory())) {
+            costDescriptionService.applyCategory(
+                    costDescription, updateCostInputDTO.getCostCategoryId(), updateCostInputDTO.getCategoryName(), cost.getUser()
+            );
+        }
 
         cost.setAmount(updateAmount);
         cost.setPercentage(updateCostInputDTO.getPercentage());

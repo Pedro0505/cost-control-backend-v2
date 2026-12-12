@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import pedro.cost.control.domain.cost.analytics.dtos.CostCategoryAggregate;
+import pedro.cost.control.domain.cost.category.dtos.CategoryPeriodAggregate;
 import pedro.cost.control.domain.cost.dtos.CostOutputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
@@ -21,10 +22,14 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
                 c.amount,
                 c.percentage,
                 c.description,
-                c.costDescription.id,
+                d.id,
+                cat.id,
+                cat.name,
                 c.recurrent,
                 c.paid
             ) FROM Cost c
+            LEFT JOIN c.costDescription d
+            LEFT JOIN d.costCategory cat
             WHERE c.monthlyBalance.referenceMonth = :month
             AND c.monthlyBalance.referenceYear = :year
             AND c.user.id = :userId
@@ -143,6 +148,33 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
         GROUP BY mb.referenceYear, mb.referenceMonth, d.id, d.name, c.paid, c.recurrent
     """)
     List<CostCategoryAggregate> findCategoryAggregatesByPeriod(
+            @Param("startKey") Integer startKey,
+            @Param("endKey") Integer endKey,
+            @Param("userId") Long userId
+    );
+
+    @Query(value = """
+        SELECT new pedro.cost.control.domain.cost.category.dtos.CategoryPeriodAggregate(
+            mb.referenceYear,
+            mb.referenceMonth,
+            cat.id,
+            cat.name,
+            d.id,
+            d.name,
+            c.paid,
+            c.recurrent,
+            SUM(c.amount),
+            COUNT(c.id)
+        ) FROM Cost c
+        JOIN c.monthlyBalance mb
+        LEFT JOIN c.costDescription d
+        LEFT JOIN d.costCategory cat
+        WHERE c.user.id = :userId
+        AND c.archivedWithContract IS NULL
+        AND (mb.referenceYear * 100 + mb.referenceMonth) BETWEEN :startKey AND :endKey
+        GROUP BY mb.referenceYear, mb.referenceMonth, cat.id, cat.name, d.id, d.name, c.paid, c.recurrent
+    """)
+    List<CategoryPeriodAggregate> findCostCategoryAggregatesByPeriod(
             @Param("startKey") Integer startKey,
             @Param("endKey") Integer endKey,
             @Param("userId") Long userId

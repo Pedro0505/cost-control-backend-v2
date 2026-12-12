@@ -42,6 +42,14 @@ public class CreateCostInputDTO {
     @NotNull
     private Boolean recurrent;
 
+    private Long costCategoryId;
+
+    @Size(max = 255, message = "O nome da categoria deve ter no máximo 255 caracteres")
+    private String categoryName;
+
+    private Boolean applyCategory;
+
+
     @NotNull
     private Boolean paid;
 

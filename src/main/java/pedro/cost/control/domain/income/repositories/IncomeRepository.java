@@ -112,4 +112,26 @@ public interface IncomeRepository extends JpaRepository<Income, Long>  {
             @Param("endKey") Integer endKey,
             @Param("userId") Long userId
     );
+
+    @Query("""
+        SELECT i FROM Income i
+        LEFT JOIN i.employmentContract ec
+        WHERE i.user.id = :userId
+        AND ec.deletedAt IS NULL
+    """)
+    List<Income> findAllVisibleByUserId(@Param("userId") Long userId);
+
+    @Query("""
+        SELECT i FROM Income i
+        LEFT JOIN i.employmentContract ec
+        WHERE i.user.id = :userId
+        AND i.monthlyBalance.referenceYear = :year
+        AND i.monthlyBalance.referenceMonth = :month
+        AND ec.deletedAt IS NULL
+    """)
+    List<Income> findAllVisibleByUserIdAndYearMonth(
+            @Param("userId") Long userId,
+            @Param("year") Integer year,
+            @Param("month") Integer month
+    );
 }

@@ -20,6 +20,8 @@ public class CostOutputDTO {
     private BigDecimal percentage;
     private String description;
     private Long costDescriptionId;
+    private Long costCategoryId;
+    private String costCategoryName;
     private Boolean recurrent;
     private Boolean paid;
     /** Soma das partes de outras pessoas neste custo. */
@@ -30,12 +32,14 @@ public class CostOutputDTO {
     private BigDecimal pendingReimbursement = BigDecimal.ZERO;
     private List<CostShareOutputDTO> shares = new ArrayList<>();
 
-    public CostOutputDTO(Long id, CostCalculationType calculationType, BigDecimal amount, BigDecimal percentage, String description, Long costDescriptionId, Boolean recurrent, Boolean paid) {
+    public CostOutputDTO(Long id, CostCalculationType calculationType, BigDecimal amount, BigDecimal percentage, String description, Long costDescriptionId, Long costCategoryId, String costCategoryName, Boolean recurrent, Boolean paid) {
         this.id = id;
         this.calculationType = calculationType;
         this.amount = amount;
         this.description = description;
         this.costDescriptionId = costDescriptionId;
+        this.costCategoryId = costCategoryId;
+        this.costCategoryName = costCategoryName;
         this.recurrent = recurrent;
         this.paid = paid;
         this.percentage = percentage;

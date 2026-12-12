@@ -11,6 +11,8 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface CostMapper {
     @Mapping(target = "costDescriptionId", source = "costDescription.id")
+    @Mapping(target = "costCategoryId", source = "costDescription.costCategory.id")
+    @Mapping(target = "costCategoryName", source = "costDescription.costCategory.name")
     @Mapping(target = "moneySummary", ignore = true)
     @Mapping(target = "sharedAmount", ignore = true)
     @Mapping(target = "ownAmount", ignore = true)

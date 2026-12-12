@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 public class MoneySummaryOutputDTO {
     private BigDecimal income;
     private BigDecimal expense;
+    private BigDecimal paidExpense;
+    private BigDecimal unpaidExpense;
     private BigDecimal balance;
     /** Parte das despesas que é realmente do usuário (expense - receivable). */
     private BigDecimal ownExpense;

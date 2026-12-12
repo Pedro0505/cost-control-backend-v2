@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pedro.cost.control.domain.cost.category.dtos.AssignCostCategoryInputDTO;
 import pedro.cost.control.domain.cost.dtos.CostDescriptionInputDTO;
 import pedro.cost.control.domain.cost.dtos.CostDescriptionOutputDTO;
 import pedro.cost.control.domain.cost.services.CostDescriptionService;
@@ -51,6 +52,15 @@ public class CostDescriptionController {
             @Valid @RequestBody CostDescriptionInputDTO input,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(costDescriptionService.rename(id, input.getName(), userDetails.getId()));
+    }
+
+    @PutMapping("/category")
+    public ResponseEntity<CostDescriptionOutputDTO> assignCategory(
+            @RequestParam(name = "id") Long id,
+            @Valid @RequestBody AssignCostCategoryInputDTO input,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(costDescriptionService.assignCategory(
+                id, input.getCostCategoryId(), input.getCategoryName(), userDetails.getUser()));
     }
 
     @DeleteMapping

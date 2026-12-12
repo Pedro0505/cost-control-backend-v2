@@ -37,6 +37,7 @@ public class FinancialBalanceService {
      */
     private MoneySummaryOutputDTO buildMoneySummary(List<CostOutputDTO> costs, BigDecimal income) {
         BigDecimal expense = sum(costs, CostOutputDTO::getAmount);
+        BigDecimal paidExpense = sum(costs.stream().filter(cost -> Boolean.TRUE.equals(cost.getPaid())).toList(), CostOutputDTO::getAmount);
         BigDecimal receivable = sum(costs, CostOutputDTO::getSharedAmount);
         BigDecimal receivablePending = sum(costs, CostOutputDTO::getPendingReimbursement);
         BigDecimal ownExpense = expense.subtract(receivable);
@@ -44,6 +45,8 @@ public class FinancialBalanceService {
         return MoneySummaryOutputDTO.builder()
                 .income(income)
                 .expense(expense)
+                .paidExpense(paidExpense)
+                .unpaidExpense(expense.subtract(paidExpense))
                 .balance(income.subtract(expense))
                 .ownExpense(ownExpense)
                 .receivable(receivable)
