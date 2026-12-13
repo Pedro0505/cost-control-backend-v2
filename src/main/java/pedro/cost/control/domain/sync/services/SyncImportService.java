@@ -39,6 +39,7 @@ import pedro.cost.control.domain.sync.dtos.SyncCostDTO;
 import pedro.cost.control.domain.sync.dtos.SyncCostShareDTO;
 import pedro.cost.control.domain.sync.dtos.SyncImportInputDTO;
 import pedro.cost.control.domain.sync.dtos.SyncImportResultOutputDTO;
+import pedro.cost.control.domain.sync.dtos.SyncMergeInputDTO;
 import pedro.cost.control.domain.sync.dtos.SyncIncomeDTO;
 import pedro.cost.control.domain.sync.dtos.SyncMonthDTO;
 import pedro.cost.control.domain.sync.dtos.SyncPackageDTO;
@@ -78,6 +79,7 @@ public class SyncImportService {
     private final DeletedContractDataService deletedContractDataService;
     private final SyncDeletedContractService syncDeletedContractService;
     private final SyncBackupService syncBackupService;
+    private final SyncPendingMergeService syncPendingMergeService;
 
     @Transactional
     public SyncImportResultOutputDTO importPackage(SyncImportInputDTO input, User user) {
@@ -159,6 +161,19 @@ public class SyncImportService {
         );
     }
 
+    @Transactional
+    public SyncImportResultOutputDTO merge(SyncMergeInputDTO input, User user) {
+        SyncImportResultOutputDTO result = importPackage(input.computer(), user);
+
+        if (input.computer().data().people() != null) {
+            input.computer().data().people().forEach(name -> costSharePersonService.resolve(null, name, user));
+        }
+
+        syncPendingMergeService.store(user.getId(), input.deviceBase(), input.device());
+
+        return result;
+    }
+
     private void importCategories(List<SyncCategoryDTO> categories, User user) {
         for (SyncCategoryDTO incoming : categories) {
             CostCategory category = costCategoryService.resolve(null, incoming.name(), user);
@@ -177,6 +192,7 @@ public class SyncImportService {
         userRepository.findByIdForUpdate(userId);
         SyncBackupService.StoredBackup backup = syncBackupService.load(backupId, userId);
         syncBackupService.create(SyncBackupService.Reason.RESTORE, userId);
+        syncPendingMergeService.clear(userId);
         SyncPackageDTO data = backup.data();
 
         deletedContractDataService.discardDeletedSince(backup.createdAt(), userId);

@@ -122,6 +122,9 @@ class SyncDeviceE2ETest extends BaseE2ETest {
 
         device(token).when().get(DEVICES).then().statusCode(403);
         device(token).when().get("/api/v2/sync/network").then().statusCode(403);
+        device(token).when().get("/api/v2/sync/merge").then().statusCode(204);
+        device(token).when().delete("/api/v2/sync/merge").then().statusCode(204);
+        device(token).contentType("application/json").body(Map.of()).when().post("/api/v2/sync/merge").then().statusCode(403);
         device(token).contentType("application/json").body(Map.of("data", emptyPackage(), "months", List.of(), "updateContracts", false))
                 .when().post("/api/v2/sync/import").then().statusCode(403);
     }

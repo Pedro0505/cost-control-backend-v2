@@ -28,7 +28,9 @@ public class SyncDeviceAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> ALLOWED = Set.of(
             "GET /api/v2/sync/export",
             "GET /api/v2/sync/ping",
-            "POST /api/v2/sync/inbox"
+            "POST /api/v2/sync/inbox",
+            "GET /api/v2/sync/merge",
+            "DELETE /api/v2/sync/merge"
     );
 
     private final SyncDeviceService syncDeviceService;

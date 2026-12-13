@@ -41,6 +41,7 @@ class SyncE2ETest extends BaseE2ETest {
 
     private static final String EXPORT = "/api/v2/sync/export";
     private static final String BACKUPS = "/api/v2/sync/backups";
+    private static final String MERGE = "/api/v2/sync/merge";
     private static final String IMPORT = "/api/v2/sync/import";
 
     @Autowired private CostRepository costRepository;
@@ -80,6 +81,7 @@ class SyncE2ETest extends BaseE2ETest {
         employmentContractRepository.deleteAll();
         syncDeletedContractRepository.deleteAll();
         jdbcTemplate.update("delete from sync_backup");
+        jdbcTemplate.update("delete from sync_pending_merge");
     }
 
     @Test
@@ -289,6 +291,70 @@ class SyncE2ETest extends BaseE2ETest {
                 .when().post("/api/v2/contracts/employment/clt?deletedDataAction=REUSE")
                 .then().statusCode(201);
         assertThat(export().getList("deletedContracts")).isEmpty();
+    }
+
+    @Test
+    void mergeShouldApplyOnTheComputerAndWaitForTheDevice() {
+        seedUserData();
+        Map<String, Object> merged = packageOf(List.of(clt("2026-01-01")), List.of(month(5, List.of(cost("80.00", List.of()))), month(1, List.of())));
+        Map<String, Object> computer = importInput(merged, List.of(monthRef(5), monthRef(1)));
+        Map<String, Object> device = importInput(merged, List.of(monthRef(1)));
+        Map<String, Object> base = packageOf(List.of(clt("2026-01-01")), List.of(month(5, List.of(cost("80.00", List.of())))));
+
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(204);
+        authenticatedRequest(user).contentType("application/json")
+                .body(Map.of("computer", computer, "device", device, "deviceBase", base))
+                .when().post(MERGE)
+                .then().statusCode(200)
+                .body("monthsReplaced", equalTo(2));
+
+        JsonPath export = export();
+        assertThat(export.getList("months.month", Integer.class)).containsExactly(5);
+        assertThat(export.getString("months[0].costs[0].amount")).isEqualTo("80.00");
+        assertThat(export.getList("people", String.class)).contains("Ana");
+
+        authenticatedRequest(otherUser).when().get(MERGE).then().statusCode(204);
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(200)
+                .body("input.months.month", contains(1))
+                .body("input.updateContracts", equalTo(true))
+                .body("base.months[0].costs[0].amount", equalTo("80.00"));
+
+        authenticatedRequest(user).when().delete(MERGE).then().statusCode(204);
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(204);
+    }
+
+    @Test
+    void rejectedMergeShouldNotReachTheDeviceAndRestoreShouldCancelIt() {
+        seedUserData();
+        Map<String, Object> valid = importInput(packageOf(List.of(clt("2026-01-01")), List.of()), List.of());
+        Map<String, Object> overlapping = importInput(packageOf(List.of(clt("2026-01-01"), clt("2026-03-01")), List.of()), List.of());
+
+        authenticatedRequest(user).contentType("application/json")
+                .body(Map.of("computer", overlapping, "device", overlapping, "deviceBase", packageOf(List.of(), List.of())))
+                .when().post(MERGE).then().statusCode(409);
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(204);
+
+        authenticatedRequest(user).contentType("application/json")
+                .body(Map.of("computer", valid, "device", valid, "deviceBase", packageOf(List.of(), List.of())))
+                .when().post(MERGE).then().statusCode(200);
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(200);
+
+        restoreLatestBackup();
+        authenticatedRequest(user).when().get(MERGE).then().statusCode(204);
+    }
+
+    private static Map<String, Object> importInput(Map<String, Object> data, List<?> months) {
+        Map<String, Object> withPeople = new HashMap<>(data);
+        withPeople.put("people", List.of("Ana"));
+        return Map.of("data", withPeople, "months", months, "updateContracts", true, "deleteContracts", List.of(), "renameContracts", List.of());
+    }
+
+    private static Map<String, Object> monthRef(int month) {
+        return Map.of("year", 2026, "month", month);
+    }
+
+    private static Map<String, Object> month(int month, List<?> costs) {
+        return Map.of("year", 2026, "month", month, "incomes", List.of(), "costs", costs, "pjWorks", List.of());
     }
 
     private JsonPath export() {
