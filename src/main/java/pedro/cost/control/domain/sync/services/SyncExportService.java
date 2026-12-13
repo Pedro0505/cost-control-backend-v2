@@ -25,6 +25,7 @@ import pedro.cost.control.domain.sync.dtos.SyncCategoryDTO;
 import pedro.cost.control.domain.sync.dtos.SyncContractDTO;
 import pedro.cost.control.domain.sync.dtos.SyncCostDTO;
 import pedro.cost.control.domain.sync.dtos.SyncCostShareDTO;
+import pedro.cost.control.domain.sync.dtos.SyncDeletedContractDTO;
 import pedro.cost.control.domain.sync.dtos.SyncIncomeDTO;
 import pedro.cost.control.domain.sync.dtos.SyncMonthDTO;
 import pedro.cost.control.domain.sync.dtos.SyncPackageDTO;
@@ -49,6 +50,7 @@ public class SyncExportService {
     private final CostSharePersonRepository costSharePersonRepository;
     private final CostCategoryRepository costCategoryRepository;
     private final CostDescriptionRepository costDescriptionRepository;
+    private final SyncDeletedContractService syncDeletedContractService;
 
     @Transactional(readOnly = true)
     public SyncPackageDTO export(Long userId) {
@@ -126,7 +128,14 @@ public class SyncExportService {
                 ))
                 .toList();
 
-        return new SyncPackageDTO(SyncKeys.FORMAT, SyncKeys.VERSION, SyncKeys.SOURCE, Instant.now().toString(), contractDTOs, people, categories, monthDTOs);
+        List<SyncDeletedContractDTO> deletedContracts = syncDeletedContractService.list(userId).stream()
+                .filter(deleted -> !keys.containsValue(deleted.key()))
+                .toList();
+
+        return new SyncPackageDTO(
+                SyncKeys.FORMAT, SyncKeys.VERSION, SyncKeys.SOURCE, Instant.now().toString(),
+                contractDTOs, people, categories, monthDTOs, deletedContracts
+        );
     }
 
     private SyncContractDTO toContractDTO(EmploymentContract contract, String key) {

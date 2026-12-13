@@ -339,6 +339,27 @@ class DescriptionMappingE2ETest extends BaseE2ETest {
                 .body("[0].normalizedDescription", equalTo("Delivery"));
     }
 
+    @Test
+    void ignoredInvoiceLinesShouldComeBackWhenTheRuleIsRemoved() {
+        Long ignore = create(userA, """
+                { "pattern": "estorno", "type": "IGNORE" }
+                """);
+
+        authenticatedRequest(userA)
+                .multiPart("file", "fatura.csv", "date,title,amount\n2026-11-01,IFOOD,10.00\n2026-11-02,Estorno loja,5.00\n".getBytes(), "text/csv")
+                .queryParam("invoiceReferenceYear", 2026)
+                .queryParam("invoiceReferenceMonth", 11)
+                .when()
+                .post("/api/v2/file/invoices")
+                .then()
+                .statusCode(204);
+        assertThat(normalizedDescriptionsOf(userA)).containsExactlyInAnyOrder("Outros", null);
+
+        authenticatedRequest(userA).when().delete(ENDPOINT + "/" + ignore).then().statusCode(204);
+        reprocess(userA);
+        assertThat(normalizedDescriptionsOf(userA)).containsExactly("Outros", "Outros");
+    }
+
     private void reprocess(TestUser user) {
         authenticatedRequest(user)
                 .when()

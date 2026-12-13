@@ -28,12 +28,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * Exporta um custo específico para N meses que já existem e têm renda atribuída, com as mesmas regras da
- * importação de recorrentes: custos percentuais são recalculados sobre a renda do destino, o custo nasce não pago,
- * as divisões com outras pessoas são copiadas como não reembolsadas e meses que já têm um custo equivalente
- * (mesmo tipo de cálculo e mesma descrição) são ignorados.
- */
 @Service
 @RequiredArgsConstructor
 public class CostExportService {
@@ -133,7 +127,6 @@ public class CostExportService {
                 .build();
     }
 
-    /** Todos os meses pedidos precisam existir e ter renda; caso contrário nada é exportado. */
     private List<MonthlyBalance> resolveTargetBalances(Set<Integer> requestedKeys, Long userId) {
         List<MonthlyBalance> withIncome = monthlyBalanceService.findAllWithIncomeRelation(userId);
         Set<Integer> availableKeys = new HashSet<>();

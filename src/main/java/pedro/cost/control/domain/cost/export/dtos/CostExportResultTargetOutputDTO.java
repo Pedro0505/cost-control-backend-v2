@@ -17,10 +17,7 @@ import java.math.BigDecimal;
 public class CostExportResultTargetOutputDTO {
     private Integer referenceYear;
     private Integer referenceMonth;
-    /** CREATED, DUPLICATE ou SHARES_EXCEED_AMOUNT. */
     private CostExportTargetStatus status;
-    /** Id do custo criado; nulo quando o mês foi ignorado. */
     private Long costId;
-    /** Valor calculado para o mês de destino. */
     private BigDecimal amount;
 }

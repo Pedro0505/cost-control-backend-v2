@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.balance.services;
 
+import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pedro.cost.control.domain.balance.dtos.AvailableBalanceYearMonth;
@@ -40,17 +41,16 @@ public class MonthlyBalanceService {
         return monthlyBalance.orElseGet(() -> save(monthlyBalanceToCreate));
     }
 
-    /** Meses do usuário que têm renda atribuída (de contratos não excluídos). */
     public List<MonthlyBalance> findAllWithIncomeRelation(Long userId) {
         return monthlyBalanceRepository.findAllMonthlyBalanceWithIncomeRelation(userId);
     }
 
-    public List<AvailableBalanceYearMonth> getAllMonthlyBalanceWithIncomeRelation(Long userId) {
-        List<MonthlyBalance> monthlyBalanceWithIncomeRelation = monthlyBalanceRepository.findAllMonthlyBalanceWithIncomeRelation(userId);
+    public List<AvailableBalanceYearMonth> getAvailablePeriods(Long userId) {
+        List<MonthlyBalance> balances = monthlyBalanceRepository.findAllWithVisibleData(userId);
 
-        return monthlyBalanceWithIncomeRelation
+        return balances
                 .stream()
-                .collect(Collectors.groupingBy(MonthlyBalance::getReferenceYear))
+                .collect(Collectors.groupingBy(MonthlyBalance::getReferenceYear, TreeMap::new, Collectors.toList()))
                 .entrySet()
                 .stream()
                 .map(e -> new AvailableBalanceYearMonth(e.getKey(), e.getValue().stream().map(j -> new MonthInfo(j.getReferenceMonth())).toList()))

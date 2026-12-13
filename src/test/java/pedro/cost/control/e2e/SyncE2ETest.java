@@ -1,6 +1,7 @@
 package pedro.cost.control.e2e;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import pedro.cost.control.builders.dto.TestUser;
 import pedro.cost.control.domain.balance.repositories.MonthlyBalanceRepository;
@@ -20,12 +22,16 @@ import pedro.cost.control.domain.cost.repositories.CostDescriptionRepository;
 import pedro.cost.control.domain.cost.repositories.CostRepository;
 import pedro.cost.control.domain.cost.share.repositories.CostSharePersonRepository;
 import pedro.cost.control.domain.income.repositories.IncomeRepository;
+import pedro.cost.control.domain.sync.repositories.SyncDeletedContractRepository;
 import pedro.cost.control.helpers.BaseE2ETest;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 @ActiveProfiles("test")
@@ -34,6 +40,7 @@ import static org.hamcrest.Matchers.equalTo;
 class SyncE2ETest extends BaseE2ETest {
 
     private static final String EXPORT = "/api/v2/sync/export";
+    private static final String BACKUPS = "/api/v2/sync/backups";
     private static final String IMPORT = "/api/v2/sync/import";
 
     @Autowired private CostRepository costRepository;
@@ -46,6 +53,8 @@ class SyncE2ETest extends BaseE2ETest {
     @Autowired private EmploymentContractRepository employmentContractRepository;
     @Autowired private EmploymentContractPjRepository employmentContractPjRepository;
     @Autowired private EmploymentContractCltRepository employmentContractCltRepository;
+    @Autowired private SyncDeletedContractRepository syncDeletedContractRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     private TestUser user;
     private TestUser otherUser;
@@ -69,6 +78,8 @@ class SyncE2ETest extends BaseE2ETest {
         employmentContractPjRepository.deleteAll();
         employmentContractCltRepository.deleteAll();
         employmentContractRepository.deleteAll();
+        syncDeletedContractRepository.deleteAll();
+        jdbcTemplate.update("delete from sync_backup");
     }
 
     @Test
@@ -167,6 +178,160 @@ class SyncE2ETest extends BaseE2ETest {
                         """)
                 .when().post(IMPORT)
                 .then().statusCode(400);
+    }
+
+    @Test
+    void importShouldRejectContractsThatWouldOverlap() {
+        seedUserData();
+
+        importInto(packageOf(List.of(clt("2026-03-01")), List.of()), List.of(), List.of(), List.of())
+                .statusCode(409)
+                .body("message", containsString("ativos ao mesmo tempo"));
+
+        JsonPath export = export();
+        assertThat(export.getList("contracts.key", String.class)).containsExactly("CLT:2026-01-01");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from sync_backup", Long.class)).isZero();
+    }
+
+    @Test
+    void importShouldRejectInvalidCosts() {
+        Map<String, Object> maria = Map.of("person", "José", "amount", "10.00", "reimbursed", false);
+        Map<String, Object> mariaAgain = Map.of("person", "JOSE", "amount", "10.00", "reimbursed", false);
+
+        importMonth(cost("-1.00", List.of())).statusCode(400);
+        importMonth(cost("100.00", List.of(maria, mariaAgain))).statusCode(400).body("message", containsString("mais de uma vez"));
+        importMonth(cost("5.00", List.of(maria))).statusCode(400).body("message", containsString("passam do valor"));
+        importMonth(cost("100.00", List.of(maria))).statusCode(200);
+    }
+
+    @Test
+    void importShouldTreatAccentsAsTheSameName() {
+        importMonth(cost("100.00", List.of(Map.of("person", "José", "amount", "10.00", "reimbursed", false)))).statusCode(200);
+        importMonth(cost("100.00", List.of(Map.of("person", "Jose", "amount", "10.00", "reimbursed", false))))
+                .statusCode(200)
+                .body("peopleCreated", equalTo(0));
+
+        assertThat(export().getList("people", String.class)).containsExactly("José");
+    }
+
+    @Test
+    void contractDeletionShouldBeExportedAndAppliedWithBackup() {
+        seedUserData();
+        JsonPath before = export();
+
+        importInto(packageOf(List.of(), List.of()), List.of(), List.of("CLT:2026-01-01"), List.of())
+                .statusCode(200)
+                .body("contractsDeleted", equalTo(1));
+
+        JsonPath deleted = export();
+        assertThat(deleted.getList("contracts")).isEmpty();
+        assertThat(deleted.getList("months")).isEmpty();
+        assertThat(deleted.getString("deletedContracts[0].key")).isEqualTo("CLT:2026-01-01");
+
+        restoreLatestBackup();
+
+        JsonPath restored = export();
+        assertThat(restored.getList("contracts")).isEqualTo(before.getList("contracts"));
+        assertThat(restored.getList("months")).isEqualTo(before.getList("months"));
+        assertThat(restored.getList("categories")).isEqualTo(before.getList("categories"));
+        assertThat(restored.getList("people")).isEqualTo(before.getList("people"));
+        assertThat(restored.getList("deletedContracts")).isEmpty();
+        assertThat(employmentContractRepository.count()).isEqualTo(1);
+        assertThat(costRepository.count()).isEqualTo(1);
+
+        authenticatedRequest(user).when().get(BACKUPS).then().statusCode(200)
+                .body("reason", contains("RESTORE", "IMPORT"));
+        authenticatedRequest(otherUser).when().get(BACKUPS).then().statusCode(200).body("size()", equalTo(0));
+    }
+
+    @Test
+    void restoreShouldUndoContractsMonthsAndCatalogsCreatedByImport() {
+        importMonth(cost("100.00", List.of(Map.of("person", "José", "amount", "10.00", "reimbursed", false)))).statusCode(200);
+        assertThat(export().getList("months")).hasSize(1);
+
+        restoreLatestBackup();
+
+        JsonPath restored = export();
+        assertThat(restored.getList("months")).isEmpty();
+        assertThat(restored.getList("people")).isEmpty();
+        assertThat(restored.getList("categories")).isEmpty();
+    }
+
+    @Test
+    void renamedContractShouldKeepItsDataAndLeaveATrace() {
+        seedUserData();
+
+        importInto(packageOf(List.of(clt("2025-12-01")), List.of()), List.of(), List.of(), List.of(Map.of("from", "CLT:2026-01-01", "to", "CLT:2025-12-01")))
+                .statusCode(200)
+                .body("contractsCreated", equalTo(0));
+
+        JsonPath export = export();
+        assertThat(export.getList("contracts.key", String.class)).containsExactly("CLT:2025-12-01");
+        assertThat(export.getString("months[0].incomes[0].contractKey")).isEqualTo("CLT:2025-12-01");
+        assertThat(export.getString("deletedContracts[0].replacedBy")).isEqualTo("CLT:2025-12-01");
+
+        importInto(packageOf(List.of(clt("2026-02-01")), List.of()), List.of(), List.of(), List.of(Map.of("from", "CLT:2025-12-01", "to", "CLT:2026-02-01")))
+                .statusCode(409)
+                .body("message", containsString("rendas fora"));
+    }
+
+    @Test
+    void deletingAndRecreatingAContractShouldUpdateTheTrace() {
+        seedUserData();
+        Integer id = authenticatedRequest(user).when().get("/api/v2/contracts?page=0&size=5").then().extract().path("content[0].id");
+        authenticatedRequest(user).when().delete("/api/v2/contracts/" + id).then().statusCode(204);
+        assertThat(export().getString("deletedContracts[0].key")).isEqualTo("CLT:2026-01-01");
+
+        authenticatedRequest(user).contentType("application/json")
+                .body("""
+                        { "netSalary": 5000, "grossSalary": 5000, "contractInitDate": "2026-01-01", "contractEndDate": null }
+                        """)
+                .when().post("/api/v2/contracts/employment/clt?deletedDataAction=REUSE")
+                .then().statusCode(201);
+        assertThat(export().getList("deletedContracts")).isEmpty();
+    }
+
+    private JsonPath export() {
+        return authenticatedRequest(user).when().get(EXPORT).then().statusCode(200).extract().jsonPath();
+    }
+
+    private void restoreLatestBackup() {
+        Integer id = authenticatedRequest(user).when().get(BACKUPS).then().statusCode(200).extract().path("[0].id");
+        authenticatedRequest(otherUser).when().post(BACKUPS + "/" + id + "/restore").then().statusCode(404);
+        authenticatedRequest(user).when().post(BACKUPS + "/" + id + "/restore").then().statusCode(204);
+    }
+
+    private ValidatableResponse importMonth(Map<String, Object> cost) {
+        Map<String, Object> month = Map.of("year", 2026, "month", 5, "incomes", List.of(), "costs", List.of(cost), "pjWorks", List.of());
+
+        return importInto(packageOf(List.of(), List.of(month)), List.of(Map.of("year", 2026, "month", 5)), List.of(), List.of());
+    }
+
+    private ValidatableResponse importInto(Map<String, Object> data, List<?> months, List<String> deletions, List<?> renames) {
+        return authenticatedRequest(user).contentType("application/json")
+                .body(Map.of("data", data, "months", months, "updateContracts", true, "deleteContracts", deletions, "renameContracts", renames))
+                .when().post(IMPORT)
+                .then();
+    }
+
+    private static Map<String, Object> packageOf(List<?> contracts, List<?> months) {
+        return Map.of("format", "cost-control-sync", "version", 2, "source", "app", "contracts", contracts, "people", List.of(), "months", months);
+    }
+
+    private static Map<String, Object> clt(String initDate) {
+        return Map.of("key", "CLT:" + initDate, "type", "CLT", "initDate", initDate, "grossSalary", "5000.00", "netSalary", "5000.00");
+    }
+
+    private static Map<String, Object> cost(String amount, List<?> shares) {
+        Map<String, Object> cost = new HashMap<>();
+        cost.put("description", "Água");
+        cost.put("amount", amount);
+        cost.put("percentage", "0.00");
+        cost.put("calculationType", "FIXED");
+        cost.put("paid", false);
+        cost.put("recurrent", false);
+        cost.put("shares", shares);
+        return cost;
     }
 
     private void seedUserData() {

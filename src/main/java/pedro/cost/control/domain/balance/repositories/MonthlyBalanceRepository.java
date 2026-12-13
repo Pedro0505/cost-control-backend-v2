@@ -32,4 +32,24 @@ public interface MonthlyBalanceRepository extends JpaRepository<MonthlyBalance, 
         AND ec.deletedAt IS NULL
     """)
     List<MonthlyBalance> findAllMonthlyBalanceWithIncomeRelation(@Param("userId") Long userId);
+
+    @Query("""
+        SELECT mb FROM MonthlyBalance mb
+        WHERE mb.user.id = :userId
+        AND (
+            EXISTS (
+                SELECT i.id FROM Income i
+                LEFT JOIN i.employmentContract ec
+                WHERE i.monthlyBalance = mb
+                AND ec.deletedAt IS NULL
+            )
+            OR EXISTS (
+                SELECT c.id FROM Cost c
+                WHERE c.monthlyBalance = mb
+                AND c.archivedWithContract IS NULL
+            )
+        )
+        ORDER BY mb.referenceYear, mb.referenceMonth
+    """)
+    List<MonthlyBalance> findAllWithVisibleData(@Param("userId") Long userId);
 }

@@ -43,10 +43,6 @@ class CostCategoryAnalyticsE2ETest extends BaseE2ETest {
     private TestUser otherUser;
     private Integer mercadoId;
 
-    /**
-     * Jan/2026 (renda 5000): Aluguel 2000 (recorrente), Mercado 1000 (pago), Luz 500
-     * Fev/2026 (renda 5000): Aluguel 2000 (recorrente), Mercado 1500, Internet 100
-     */
     @BeforeAll
     void seed() {
         cleanDatabase();
@@ -148,7 +144,6 @@ class CostCategoryAnalyticsE2ETest extends BaseE2ETest {
 
         assertThat(json.getInt("base.month")).isEqualTo(1);
         assertDecimal(json, "difference", "100");
-        // Luz (-500) e Mercado (+500) empatam na diferença absoluta; desempate por nome
         assertThat(json.getString("categories[0].name")).isEqualTo("Luz");
         assertThat(json.getString("categories[1].name")).isEqualTo("Mercado");
         assertThat(json.getString("categories[1].status")).isEqualTo("INCREASED");

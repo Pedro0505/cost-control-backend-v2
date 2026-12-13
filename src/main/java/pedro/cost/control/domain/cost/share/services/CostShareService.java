@@ -30,12 +30,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Regras da divisão de custos com outras pessoas.
- * <p>
- * O {@code amount} do custo é sempre o total pago pelo usuário. Cada {@link CostShare} é a parte de outra pessoa
- * dentro desse total, então: {@code ownAmount = amount - soma(shares)}.
- */
 @Service
 @RequiredArgsConstructor
 public class CostShareService {
@@ -44,10 +38,6 @@ public class CostShareService {
     private final CostSharePersonService costSharePersonService;
     private final CostRepository costRepository;
 
-    /**
-     * Substitui as divisões do custo pelas informadas. Divisões de uma pessoa que já existia são atualizadas
-     * (mantendo o status de reembolso quando ele não é informado); as que não vieram são removidas.
-     */
     public void replaceShares(Cost cost, List<CostShareInputDTO> inputs, User user) {
         List<CostShareInputDTO> safeInputs = inputs == null ? Collections.emptyList() : inputs;
 
@@ -86,18 +76,14 @@ public class CostShareService {
         validateTotal(cost);
     }
 
-    /** Garante que a soma das partes de terceiros não ultrapasse o total pago no custo. */
     public void validateTotal(Cost cost) {
-        BigDecimal shared = sharedAmount(cost);
-
-        if (shared.compareTo(cost.getAmount()) > 0) {
+        if (sharesExceedAmount(cost)) {
             throw new BadRequestException(
-                    "A soma das partes de outras pessoas (" + shared + ") não pode ser maior que o valor do custo (" + cost.getAmount() + ")"
+                    "A soma das partes de outras pessoas (" + sharedAmount(cost) + ") não pode ser maior que o valor do custo (" + cost.getAmount() + ")"
             );
         }
     }
 
-    /** Copia as divisões de um custo para outro (usado na importação de recorrentes), sem reembolso. */
     public void copyShares(Cost source, Cost target) {
         source.getShares().forEach(share -> target.getShares().add(CostShare.builder()
                 .cost(target)
@@ -105,6 +91,10 @@ public class CostShareService {
                 .amount(share.getAmount())
                 .reimbursed(false)
                 .build()));
+    }
+
+    public static boolean sharesExceedAmount(Cost cost) {
+        return sharedAmount(cost).compareTo(cost.getAmount()) > 0;
     }
 
     public static BigDecimal sharedAmount(Cost cost) {
@@ -127,7 +117,6 @@ public class CostShareService {
                 .toList();
     }
 
-    /** Preenche nas linhas de custo as divisões, o valor compartilhado e a parte do próprio usuário. */
     public List<CostOutputDTO> enrich(List<CostOutputDTO> costs) {
         if (costs.isEmpty()) {
             return costs;
@@ -160,7 +149,6 @@ public class CostShareService {
         );
     }
 
-    /** Resumo do mês: quanto o usuário pagou, quanto é dele e quanto cada pessoa deve devolver. */
     public MonthReceivablesOutputDTO getMonthReceivables(Integer year, Integer month, Long userId) {
         List<CostOutputDTO> costs = enrich(costRepository.findAllCostByYearMonth(year, month, userId));
         Map<Long, CostOutputDTO> costsById = costs.stream()

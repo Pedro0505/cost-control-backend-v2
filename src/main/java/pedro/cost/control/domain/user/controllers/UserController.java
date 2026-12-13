@@ -1,5 +1,8 @@
 package pedro.cost.control.domain.user.controllers;
 
+import pedro.cost.control.domain.user.dtos.ChangePasswordRequest;
+import org.springframework.web.bind.annotation.PutMapping;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +26,8 @@ public class UserController {
 
     @Operation(security = {})
     @PostMapping("/register")
-    public ResponseEntity<Void> register(@Valid @RequestBody UserRegisterRequest request) {
-        userService.register(request);
+    public ResponseEntity<Void> register(@Valid @RequestBody UserRegisterRequest request, HttpServletRequest http) {
+        userService.register(request, http.getRemoteAddr());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -33,8 +36,17 @@ public class UserController {
 
     @Operation(security = {})
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody UserLoginRequest request) {
-        return ResponseEntity.ok(userService.login(request));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody UserLoginRequest request, HttpServletRequest http) {
+        return ResponseEntity.ok(userService.login(request, http.getRemoteAddr()));
+    }
+
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        userService.changePassword(request, userDetails.getId());
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")

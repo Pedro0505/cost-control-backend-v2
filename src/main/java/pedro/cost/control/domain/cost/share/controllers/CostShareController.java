@@ -19,7 +19,6 @@ import pedro.cost.control.security.CustomUserDetails;
 public class CostShareController {
     private final CostShareService costShareService;
 
-    /** Quanto o usuário pagou no mês, quanto é dele e quanto cada pessoa deve devolver. */
     @GetMapping("/receivables")
     public ResponseEntity<MonthReceivablesOutputDTO> receivables(
             @RequestParam(name = "year") Integer year,
@@ -28,7 +27,6 @@ public class CostShareController {
         return ResponseEntity.ok(costShareService.getMonthReceivables(year, month, userDetails.getId()));
     }
 
-    /** Marca (ou desmarca) que a pessoa já devolveu a parte dela em um custo. */
     @PatchMapping("/reimbursed")
     public ResponseEntity<CostShareOutputDTO> setReimbursed(
             @RequestParam(name = "id") Long id,

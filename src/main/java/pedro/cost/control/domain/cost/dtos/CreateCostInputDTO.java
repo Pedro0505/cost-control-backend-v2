@@ -32,10 +32,8 @@ public class CreateCostInputDTO {
     @NotNull
     private Integer referenceYear;
 
-    /** Id de uma descrição existente do catálogo (escolhida no drop-down). Tem prioridade sobre {@code description}. */
     private Long costDescriptionId;
 
-    /** Nome de uma descrição nova (ou existente, comparando sem diferenciar maiúsculas/espaços). Usado quando não há id. */
     @Size(max = 255, message = "A descrição deve ter no máximo 255 caracteres")
     private String description;
 
@@ -65,7 +63,6 @@ public class CreateCostInputDTO {
     @Min(value = 0, message = "O total mínimo é zero")
     private BigDecimal amount;
 
-    /** Partes do custo que pertencem a outras pessoas (o {@code amount} é o total pago). Opcional. */
     @Valid
     private List<CostShareInputDTO> shares;
 

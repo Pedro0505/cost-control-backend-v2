@@ -154,7 +154,6 @@ class CostShareE2ETest extends BaseE2ETest {
                 .when().post(COSTS)
                 .then().statusCode(201).extract().path("id");
 
-        // sem "shares": mantém as divisões existentes
         authenticatedRequest(user).contentType("application/json").queryParam("id", costId)
                 .body(updateBody(800, ""))
                 .when().put(COSTS)
@@ -162,7 +161,6 @@ class CostShareE2ETest extends BaseE2ETest {
                 .body("sharedAmount", money(300.0))
                 .body("ownAmount", money(500.0));
 
-        // atualiza a parte da Maria (mantendo o reembolso) e adiciona o João
         authenticatedRequest(user).contentType("application/json").queryParam("id", costId)
                 .body(updateBody(800, "\"shares\": [ { \"personName\": \"maria\", \"amount\": 400 }, { \"personName\": \"João\", \"amount\": 100 } ]"))
                 .when().put(COSTS)
@@ -171,13 +169,11 @@ class CostShareE2ETest extends BaseE2ETest {
                 .body("shares.find { it.personName == 'Maria' }.reimbursed", equalTo(true))
                 .body("shares.find { it.personName == 'João' }.reimbursed", equalTo(false));
 
-        // reduzir o total abaixo da soma das partes é inválido
         authenticatedRequest(user).contentType("application/json").queryParam("id", costId)
                 .body(updateBody(100, ""))
                 .when().put(COSTS)
                 .then().statusCode(400);
 
-        // lista vazia remove todas
         authenticatedRequest(user).contentType("application/json").queryParam("id", costId)
                 .body(updateBody(800, "\"shares\": []"))
                 .when().put(COSTS)
@@ -301,7 +297,6 @@ class CostShareE2ETest extends BaseE2ETest {
                 .body("[0].shares[0].reimbursed", equalTo(false));
     }
 
-    /** Compara valores monetários ignorando a escala com que o JSON os representa (500, 500.0, 500.00). */
     private static Matcher<Object> money(double expected) {
         return new FeatureMatcher<>(closeTo(expected, 0.001), "monetary value", "value") {
             @Override

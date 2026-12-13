@@ -25,9 +25,7 @@ public class CostSummaryOutputDTO {
     private Boolean paid;
     private MoneySummaryOutputDTO moneySummary;
     private BigDecimal percentage;
-    /** Soma das partes de outras pessoas neste custo. */
     private BigDecimal sharedAmount;
-    /** Parte que é realmente do usuário ({@code amount - sharedAmount}). */
     private BigDecimal ownAmount;
     private List<CostShareOutputDTO> shares;
 }

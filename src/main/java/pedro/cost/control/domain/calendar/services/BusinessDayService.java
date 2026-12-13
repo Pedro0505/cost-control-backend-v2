@@ -16,10 +16,6 @@ public class BusinessDayService {
 
     private final SaoPauloHolidayCalendar holidayCalendar;
 
-    /**
-     * Dias úteis do mês anterior à data da renda: uma renda PJ recebida em dezembro
-     * paga os dias trabalhados em novembro.
-     */
     public int businessDaysWorkedBefore(LocalDate incomeReferenceDate) {
         return countBusinessDays(workedMonthOf(incomeReferenceDate));
     }

@@ -83,10 +83,6 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
             @Param("userId") Long userId
     );
 
-    /**
-     * Meses (chave {@code ano * 100 + mês}) em que já existe um custo equivalente: mesmo tipo de cálculo e mesma
-     * descrição normalizada. Usado para detectar duplicidade na exportação de um custo.
-     */
     @Query(value = """
             SELECT DISTINCT (c.monthlyBalance.referenceYear * 100 + c.monthlyBalance.referenceMonth) FROM Cost c
             WHERE c.user.id = :userId

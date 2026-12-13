@@ -1,5 +1,6 @@
 package pedro.cost.control.domain.cost.services;
 
+import pedro.cost.control.domain.cost.share.services.CostShareService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pedro.cost.control.config.exceptions.BadRequestException;
@@ -32,7 +33,7 @@ public class RecurrentCostImporterService {
                 userId
         );
 
-        costRepository.saveAll(costsToPersist);
+        costRepository.saveAll(costsToPersist.stream().filter(cost -> !CostShareService.sharesExceedAmount(cost)).toList());
     }
 
     public List<Cost> getRecalculatedCostFromTarget(

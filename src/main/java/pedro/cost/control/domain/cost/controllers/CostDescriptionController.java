@@ -34,9 +34,6 @@ public class CostDescriptionController {
         return ResponseEntity.ok(costDescriptionService.list(userDetails.getId(), search));
     }
 
-    /**
-     * 201 quando a descrição é nova; 200 com a existente quando já havia uma equivalente.
-     */
     @PostMapping
     public ResponseEntity<CostDescriptionOutputDTO> create(
             @Valid @RequestBody CostDescriptionInputDTO input,

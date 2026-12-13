@@ -9,7 +9,6 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Quanto uma pessoa deve ao usuário em um mês, com o detalhe de cada custo. */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -18,11 +17,8 @@ import java.util.List;
 public class PersonReceivableOutputDTO {
     private Long personId;
     private String personName;
-    /** Soma de todas as partes da pessoa no mês. */
     private BigDecimal total;
-    /** Quanto ela já devolveu. */
     private BigDecimal reimbursed;
-    /** Quanto ainda falta ela devolver. */
     private BigDecimal pending;
     private List<PersonReceivableItemDTO> items;
 

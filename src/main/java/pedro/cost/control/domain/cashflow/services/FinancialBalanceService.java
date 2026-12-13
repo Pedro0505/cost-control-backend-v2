@@ -18,7 +18,9 @@ public class FinancialBalanceService {
     private final IncomeService incomeService;
 
     public BalanceSummaryOutputDTO calculateFinancialSummaryByMonth(List<CostOutputDTO> costs, Integer year, Integer month, Long userId) {
-        BigDecimal income = incomeService.getTotalIncomeByYearAndMonth(year, month, userId);
+        BigDecimal income = costs.isEmpty()
+                ? incomeService.getTotalIncomeByYearAndMonth(year, month, userId)
+                : incomeService.findTotalIncomeByYearAndMonth(year, month, userId).orElse(BigDecimal.ZERO);
 
         return BalanceSummaryOutputDTO.builder()
                 .moneySummary(buildMoneySummary(costs, income))
@@ -32,9 +34,6 @@ public class FinancialBalanceService {
         return buildMoneySummary(costs, income);
     }
 
-    /**
-     * {@code costs} deve vir enriquecido com as divisões (ver {@code CostShareService#enrich}).
-     */
     private MoneySummaryOutputDTO buildMoneySummary(List<CostOutputDTO> costs, BigDecimal income) {
         BigDecimal expense = sum(costs, CostOutputDTO::getAmount);
         BigDecimal paidExpense = sum(costs.stream().filter(cost -> Boolean.TRUE.equals(cost.getPaid())).toList(), CostOutputDTO::getAmount);

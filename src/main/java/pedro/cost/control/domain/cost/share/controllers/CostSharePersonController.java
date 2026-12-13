@@ -33,9 +33,6 @@ public class CostSharePersonController {
         return ResponseEntity.ok(costSharePersonService.list(userDetails.getId(), search));
     }
 
-    /**
-     * 201 quando a pessoa é nova; 200 com a existente quando já havia uma equivalente.
-     */
     @PostMapping
     public ResponseEntity<CostSharePersonOutputDTO> create(
             @Valid @RequestBody CostSharePersonInputDTO input,

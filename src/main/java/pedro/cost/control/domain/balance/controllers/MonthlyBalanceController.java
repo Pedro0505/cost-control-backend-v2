@@ -23,7 +23,7 @@ public class MonthlyBalanceController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         List<AvailableBalanceYearMonth> allMonthlyBalanceWithIncomeRelation = monthlyBalanceService
-                .getAllMonthlyBalanceWithIncomeRelation(userDetails.getId());
+                .getAvailablePeriods(userDetails.getId());
 
         return ResponseEntity.ok(allMonthlyBalanceWithIncomeRelation);
     }

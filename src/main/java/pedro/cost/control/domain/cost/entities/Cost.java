@@ -52,9 +52,6 @@ public class Cost {
     @Column(name = "calculation_type", nullable = false)
     private CostCalculationType calculationType;
 
-    /**
-     * Cópia do nome de {@link #costDescription}, mantida sincronizada pelo {@code CostDescriptionService}.
-     */
     @Column(name = "description", nullable = false)
     private String description;
 
@@ -84,9 +81,6 @@ public class Cost {
     @JoinColumn(name = "archived_contract_id")
     private EmploymentContract archivedWithContract;
 
-    /**
-     * Partes deste custo que pertencem a outras pessoas. {@link #amount} continua sendo o total pago pelo usuário.
-     */
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

@@ -22,7 +22,6 @@ public class BusinessDayController {
 
     private final BusinessDayService businessDayService;
 
-    /** Sugestão para uma renda PJ: dias úteis do mês anterior à data da renda (hoje, se omitida). */
     @GetMapping("/pj-income-suggestion")
     public ResponseEntity<BusinessDaysOutputDTO> getPjIncomeSuggestion(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate referenceDate

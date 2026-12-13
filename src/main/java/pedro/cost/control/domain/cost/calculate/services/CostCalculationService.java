@@ -17,10 +17,18 @@ public class CostCalculationService {
     private final IncomeService incomeService;
 
     public final BigDecimal calculateAmount(AmountCalculationContext amountCalculationContext, Long userId) {
-        BigDecimal totalAmountIncomeForPercentage = incomeService.getTotalIncomeByYearAndMonth(
+        return calculate(amountCalculationContext, incomeService.getTotalIncomeByYearAndMonth(
                 amountCalculationContext.getReferenceYear(), amountCalculationContext.getReferenceMonth(), userId
-        );
+        ));
+    }
 
+    public final BigDecimal calculateAmountAllowingNoIncome(AmountCalculationContext amountCalculationContext, Long userId) {
+        return calculate(amountCalculationContext, incomeService.findTotalIncomeByYearAndMonth(
+                amountCalculationContext.getReferenceYear(), amountCalculationContext.getReferenceMonth(), userId
+        ).orElse(BigDecimal.ZERO));
+    }
+
+    private BigDecimal calculate(AmountCalculationContext amountCalculationContext, BigDecimal totalAmountIncomeForPercentage) {
         CostCalculationContext context = buildContext(amountCalculationContext, totalAmountIncomeForPercentage);
 
         CostCalculationStrategy calculator = resolver.getCalculator(amountCalculationContext.getCalculationType());

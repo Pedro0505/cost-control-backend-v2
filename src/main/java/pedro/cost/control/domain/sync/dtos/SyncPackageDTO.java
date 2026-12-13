@@ -14,6 +14,7 @@ public record SyncPackageDTO(
         @NotNull @Valid List<SyncContractDTO> contracts,
         List<String> people,
         @Valid List<SyncCategoryDTO> categories,
-        @NotNull @Valid List<SyncMonthDTO> months
+        @NotNull @Valid List<SyncMonthDTO> months,
+        @Valid List<SyncDeletedContractDTO> deletedContracts
 ) {
 }

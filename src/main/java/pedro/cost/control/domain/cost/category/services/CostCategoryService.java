@@ -10,9 +10,9 @@ import pedro.cost.control.domain.cost.category.dtos.CostCategoryOutputDTO;
 import pedro.cost.control.domain.cost.category.entities.CostCategory;
 import pedro.cost.control.domain.cost.category.repositories.CostCategoryRepository;
 import pedro.cost.control.domain.user.entities.User;
+import pedro.cost.control.utils.TextNormalizer;
 
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -108,6 +108,6 @@ public class CostCategoryService {
     }
 
     public static String normalize(String name) {
-        return clean(name).toLowerCase(Locale.ROOT);
+        return TextNormalizer.key(clean(name));
     }
 }

@@ -144,7 +144,6 @@ class CostExportE2ETest extends BaseE2ETest {
                 .body("[0].sharedAmount", money(150))
                 .body("[0].shares[0].reimbursed", equalTo(false));
 
-        // exportar de novo para o mesmo mês não duplica
         authenticatedRequest(user).contentType("application/json")
                 .body("""
                         { "costId": %d, "targets": [ { "referenceYear": 2026, "referenceMonth": 2 } ] }
@@ -163,17 +162,12 @@ class CostExportE2ETest extends BaseE2ETest {
 
         Integer costId = createCost(1, "Internet", "FIXED", 0, 120, false, "");
 
-        // mês de origem como destino
         exportTo(costId, 1).then().statusCode(400);
-        // mês sem renda
         exportTo(costId, 5).then().statusCode(400);
-        // lista vazia
         authenticatedRequest(user).contentType("application/json")
                 .body("{ \"costId\": %d, \"targets\": [] }".formatted(costId))
                 .when().post(EXPORT).then().statusCode(400);
-        // mês inválido
         exportTo(costId, 13).then().statusCode(400);
-        // custo de outro usuário
         authenticatedRequest(otherUser).contentType("application/json")
                 .body("{ \"costId\": %d, \"targets\": [ { \"referenceYear\": 2026, \"referenceMonth\": 2 } ] }".formatted(costId))
                 .when().post(EXPORT).then().statusCode(404);

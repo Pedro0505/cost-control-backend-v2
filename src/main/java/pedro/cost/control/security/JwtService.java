@@ -18,8 +18,12 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String secretKey;
 
+    @Value("${jwt.issuer}")
+    private String issuer;
+
     public String generateToken(CustomUserDetails userDetails) {
         return Jwts.builder()
+                .issuer(issuer)
                 .subject(String.valueOf(userDetails.getId()))
                 .claim("email", userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
@@ -65,6 +69,7 @@ public class JwtService {
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
+                .requireIssuer(issuer)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

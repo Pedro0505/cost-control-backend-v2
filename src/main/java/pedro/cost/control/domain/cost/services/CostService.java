@@ -81,6 +81,7 @@ public class CostService {
             );
         }
 
+        boolean amountDropped = updateAmount.compareTo(cost.getAmount()) < 0;
         cost.setAmount(updateAmount);
         cost.setPercentage(updateCostInputDTO.getPercentage());
         cost.setCostDescription(costDescription);
@@ -91,7 +92,7 @@ public class CostService {
 
         if (updateCostInputDTO.getShares() != null) {
             costShareService.replaceShares(cost, updateCostInputDTO.getShares(), cost.getUser());
-        } else {
+        } else if (amountDropped) {
             costShareService.validateTotal(cost);
         }
 

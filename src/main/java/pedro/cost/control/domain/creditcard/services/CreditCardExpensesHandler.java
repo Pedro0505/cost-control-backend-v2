@@ -38,7 +38,6 @@ public class CreditCardExpensesHandler {
                         .invoiceReferenceMonth(invoiceReferenceMonth)
                         .build()
                 )
-                .filter(e -> e.getDescription() != null)
                 .toList();
     }
 

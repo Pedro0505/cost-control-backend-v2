@@ -19,12 +19,8 @@ public class MoneySummaryOutputDTO {
     private BigDecimal paidExpense;
     private BigDecimal unpaidExpense;
     private BigDecimal balance;
-    /** Parte das despesas que é realmente do usuário (expense - receivable). */
     private BigDecimal ownExpense;
-    /** Total que outras pessoas devem devolver ao usuário no mês. */
     private BigDecimal receivable;
-    /** Quanto do {@code receivable} ainda não foi devolvido. */
     private BigDecimal receivablePending;
-    /** Saldo considerando que todas as pessoas devolvam suas partes (income - ownExpense). */
     private BigDecimal projectedBalance;
 }

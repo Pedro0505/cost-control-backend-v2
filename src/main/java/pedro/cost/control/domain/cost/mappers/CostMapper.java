@@ -21,6 +21,7 @@ public interface CostMapper {
 
     @Mapping(target = "costDescriptionId", source = "costDescription.id")
     @Mapping(target = "sharedAmount", expression = "java(pedro.cost.control.domain.cost.share.services.CostShareService.sharedAmount(cost))")
+    @Mapping(target = "sharesExceedAmount", expression = "java(pedro.cost.control.domain.cost.share.services.CostShareService.sharesExceedAmount(cost))")
     PreviewRecurrentCostsForImportOutPutDTO costToPreviewRecurrentCostsForImportOutPutDTO(Cost cost);
 
     List<PreviewRecurrentCostsForImportOutPutDTO> costToPreviewRecurrentCostsForImportOutPutDTO(List<Cost> cost);

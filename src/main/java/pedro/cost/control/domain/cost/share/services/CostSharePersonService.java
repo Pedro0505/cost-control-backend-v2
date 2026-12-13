@@ -10,9 +10,9 @@ import pedro.cost.control.domain.cost.share.dtos.CostSharePersonOutputDTO;
 import pedro.cost.control.domain.cost.share.entities.CostSharePerson;
 import pedro.cost.control.domain.cost.share.repositories.CostSharePersonRepository;
 import pedro.cost.control.domain.user.entities.User;
+import pedro.cost.control.utils.TextNormalizer;
 
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -28,9 +28,6 @@ public class CostSharePersonService {
         return costSharePersonRepository.findAllWithUsageByUserId(userId, normalizedSearch);
     }
 
-    /**
-     * Cria a pessoa. Se já existir uma equivalente (ignorando maiúsculas/espaços), devolve a existente.
-     */
     @Transactional
     public CreationResult create(String name, User user) {
         String cleanName = clean(name);
@@ -74,10 +71,6 @@ public class CostSharePersonService {
         costSharePersonRepository.delete(person);
     }
 
-    /**
-     * Resolve a pessoa de uma divisão: pelo id escolhido no drop-down ou, se não houver id,
-     * pelo nome digitado (reaproveitando uma existente equivalente ou criando uma nova).
-     */
     @Transactional
     public CostSharePerson resolve(Long personId, String name, User user) {
         if (personId != null) {
@@ -125,6 +118,6 @@ public class CostSharePersonService {
     }
 
     static String normalize(String name) {
-        return clean(name).toLowerCase(Locale.ROOT);
+        return TextNormalizer.key(clean(name));
     }
 }

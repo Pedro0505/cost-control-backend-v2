@@ -1,0 +1,137 @@
+{
+  "percentage": [
+    {
+      "income": "10000.00",
+      "percentage": "12.5",
+      "expected": "1250.00"
+    },
+    {
+      "income": "5000.00",
+      "percentage": "7.5",
+      "expected": "375.00"
+    },
+    {
+      "income": "5000.00",
+      "percentage": "0.4",
+      "expected": "20.00"
+    },
+    {
+      "income": "5000.00",
+      "percentage": "33.33",
+      "expected": "1666.50"
+    },
+    {
+      "income": "1.00",
+      "percentage": "12.5",
+      "expected": "0.12"
+    },
+    {
+      "income": "3.00",
+      "percentage": "12.5",
+      "expected": "0.38"
+    },
+    {
+      "income": "0.00",
+      "percentage": "10",
+      "expected": "0.00"
+    },
+    {
+      "income": "1234.56",
+      "percentage": "100",
+      "expected": "1234.56"
+    }
+  ],
+  "pjSalary": [
+    {
+      "hourlyRate": "50.00",
+      "businessDays": 20,
+      "expected": "8000.00"
+    },
+    {
+      "hourlyRate": "52.35",
+      "businessDays": 21,
+      "expected": "8794.80"
+    },
+    {
+      "hourlyRate": "0.01",
+      "businessDays": 1,
+      "expected": "0.08"
+    }
+  ],
+  "duplicityKey": [
+    {
+      "first": " Aluguel ",
+      "second": "ALUGUEL",
+      "equal": true
+    },
+    {
+      "first": "Água",
+      "second": "água",
+      "equal": true
+    },
+    {
+      "first": "Luz",
+      "second": "Internet",
+      "equal": false
+    }
+  ],
+  "nameKey": [
+    {
+      "first": "José",
+      "second": "jose",
+      "equal": true
+    },
+    {
+      "first": " Ana  Maria ",
+      "second": "ANA MARIA",
+      "equal": true
+    },
+    {
+      "first": "Conceição",
+      "second": "conceicao",
+      "equal": true
+    },
+    {
+      "first": "Ana",
+      "second": "Anna",
+      "equal": false
+    }
+  ],
+  "businessDays": [
+    {
+      "year": 2026,
+      "month": 1,
+      "expected": 21
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "expected": 20
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "expected": 20
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "expected": 21
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "expected": 22
+    },
+    {
+      "year": 2026,
+      "month": 11,
+      "expected": 19
+    },
+    {
+      "year": 2026,
+      "month": 12,
+      "expected": 22
+    }
+  ]
+}

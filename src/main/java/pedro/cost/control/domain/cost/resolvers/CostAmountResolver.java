@@ -15,4 +15,8 @@ public class CostAmountResolver {
     public BigDecimal resolve(AmountCalculationContext amountCalculationContext, Long userId) {
         return costCalculationService.calculateAmount(amountCalculationContext, userId);
     }
+
+    public BigDecimal resolveAllowingNoIncome(AmountCalculationContext amountCalculationContext, Long userId) {
+        return costCalculationService.calculateAmountAllowingNoIncome(amountCalculationContext, userId);
+    }
 }

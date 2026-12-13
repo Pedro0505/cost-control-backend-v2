@@ -17,10 +17,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import pedro.cost.control.domain.user.entities.User;
 
-/**
- * Pessoa que divide custos com o usuário (ex.: alguém que usa o cartão de crédito dele).
- * O {@code normalizedName} garante que "Maria", " maria " e "MARIA" sejam a mesma pessoa.
- */
 @Builder
 @Getter
 @Setter

@@ -24,10 +24,8 @@ import java.util.List;
 @Setter
 @Builder
 public class UpdateCostInputDTO {
-    /** Id de uma descrição existente do catálogo (escolhida no drop-down). Tem prioridade sobre {@code description}. */
     private Long costDescriptionId;
 
-    /** Nome de uma descrição nova (ou existente, comparando sem diferenciar maiúsculas/espaços). Usado quando não há id. */
     @Size(max = 255, message = "A descrição deve ter no máximo 255 caracteres")
     private String description;
 
@@ -57,10 +55,6 @@ public class UpdateCostInputDTO {
     @NotNull
     private Boolean paid;
 
-    /**
-     * Partes do custo que pertencem a outras pessoas (o {@code amount} é o total pago).
-     * Na atualização: {@code null} mantém as divisões atuais; lista vazia remove todas.
-     */
     @Valid
     private List<CostShareInputDTO> shares;
 

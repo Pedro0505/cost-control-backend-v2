@@ -26,19 +26,18 @@ class BusinessDayServiceTest {
                 .containsEntry(LocalDate.of(2026, 4, 3), "Sexta-feira Santa")
                 .containsEntry(LocalDate.of(2026, 6, 4), "Corpus Christi")
                 .containsEntry(LocalDate.of(2026, 7, 9), "Revolução Constitucionalista")
-                .doesNotContainKey(LocalDate.of(2026, 2, 16)); // Carnaval é ponto facultativo
+                .doesNotContainKey(LocalDate.of(2026, 2, 16));
     }
 
-    // Contagens conferidas com o calendário de feriados.com.br/SP/São Paulo/2026
     @ParameterizedTest
     @CsvSource({
-            "2026,1,21",  // 22 dias de semana - Ano Novo (qui); Aniversário de SP cai no domingo
-            "2026,2,20",  // Carnaval não conta como feriado
-            "2026,4,20",  // 22 - Sexta-feira Santa - Tiradentes
-            "2026,6,21",  // 22 - Corpus Christi
-            "2026,7,22",  // 23 - Revolução Constitucionalista
-            "2026,11,19", // 21 - Finados - Consciência Negra (Proclamação cai no domingo)
-            "2026,12,22"  // 23 - Natal
+            "2026,1,21",
+            "2026,2,20",
+            "2026,4,20",
+            "2026,6,21",
+            "2026,7,22",
+            "2026,11,19",
+            "2026,12,22"
     })
     void shouldCountBusinessDaysOfMonth(int year, int month, int expected) {
         assertThat(service.countBusinessDays(YearMonth.of(year, month))).isEqualTo(expected);

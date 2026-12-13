@@ -154,7 +154,7 @@ public class IncomeService {
 
     public BigDecimal getTotalIncomeByYearAndMonth(Integer year, Integer month, Long userId) {
         return incomeRepository.sumAmountByMonth(year, month, userId)
-                .orElseThrow(() -> new NotFoundException("Não foi encontradas entradas para o mês " + month + " e ano " + year));
+                .orElseThrow(() -> new NotFoundException(String.format("Cadastre uma renda em %02d/%d antes de lançar gastos nesse mês", month, year)));
     }
 
     public List<YearMonthAmount> getTotalIncomeGroupedByMonth(YearMonth start, YearMonth end, Long userId) {

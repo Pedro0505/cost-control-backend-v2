@@ -100,6 +100,12 @@ public class DeletedContractDataService {
         incomeRecalculationService.recalculatePercentageCosts(affectedMonths, userId);
     }
 
+    public void discardDeletedSince(LocalDateTime since, Long userId) {
+        employmentContractRepository.findAllDeletedByUserId(userId).stream()
+                .filter(deleted -> !deleted.getDeletedAt().isBefore(since))
+                .forEach(this::discard);
+    }
+
     private Set<YearMonth> discard(EmploymentContract deleted) {
         List<Income> incomes = incomeRepository.findAllByEmploymentContractId(deleted.getId());
         Set<YearMonth> months = monthsOf(incomes);

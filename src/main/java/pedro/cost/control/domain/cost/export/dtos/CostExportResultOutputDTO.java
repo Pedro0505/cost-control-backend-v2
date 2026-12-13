@@ -17,6 +17,5 @@ public class CostExportResultOutputDTO {
     private Long sourceCostId;
     private Integer createdCount;
     private Integer skippedCount;
-    /** Um item por mês informado (sem repetições), em ordem cronológica. */
     private List<CostExportResultTargetOutputDTO> targets;
 }

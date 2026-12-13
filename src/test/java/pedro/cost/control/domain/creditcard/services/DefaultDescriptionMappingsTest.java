@@ -25,7 +25,6 @@ class DefaultDescriptionMappingsTest {
                     .toList()
     );
 
-    // Descrições reais de faturas Nubank
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "Ifood *Ifood|Delivery",

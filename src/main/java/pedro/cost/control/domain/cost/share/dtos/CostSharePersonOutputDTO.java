@@ -12,6 +12,5 @@ import lombok.Setter;
 public class CostSharePersonOutputDTO {
     private Long id;
     private String name;
-    /** Em quantos custos a pessoa aparece (útil para ordenar o drop-down pelas mais usadas). */
     private Long usageCount;
 }

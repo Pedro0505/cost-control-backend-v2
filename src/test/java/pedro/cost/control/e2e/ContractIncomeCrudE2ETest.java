@@ -302,7 +302,6 @@ class ContractIncomeCrudE2ETest extends BaseE2ETest {
         createPjIncome("2026-01-10", 20, null);
         Long incomeId = incomeRepository.findAll().get(0).getId();
 
-        // Dezembro/2025: 23 dias de semana - Natal = 22
         updateIncome(incomeId, "2026-01-10", null, null)
                 .then().statusCode(200)
                 .body("businessDays", equalTo(22))
@@ -320,7 +319,6 @@ class ContractIncomeCrudE2ETest extends BaseE2ETest {
                 .when().post(INCOMES)
                 .then().statusCode(201);
 
-        // Novembro/2026: 21 dias de semana - Finados (seg) - Consciência Negra (sex) = 19
         authenticatedRequest(user).when().get(INCOMES + "?page=0&size=10")
                 .then().statusCode(200)
                 .body("content[0].businessDays", equalTo(19))

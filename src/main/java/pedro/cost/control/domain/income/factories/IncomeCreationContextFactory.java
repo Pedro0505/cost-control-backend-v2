@@ -46,7 +46,6 @@ public class IncomeCreationContextFactory {
                 .build();
     }
 
-    /** Sem dias úteis informados, usa os dias úteis do mês anterior (calendário de São Paulo). */
     private void fillPjBusinessDaysIfMissing(IncomeInputCreateDTO dto, ContractSummaryDTO currentContract) {
         boolean isPj = ContractType.PJ.name().equals(currentContract.getContractType());
         Integer businessDays = dto.getBusinessDays();

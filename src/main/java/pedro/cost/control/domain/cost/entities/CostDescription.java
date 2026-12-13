@@ -18,10 +18,6 @@ import lombok.Setter;
 import pedro.cost.control.domain.cost.category.entities.CostCategory;
 import pedro.cost.control.domain.user.entities.User;
 
-/**
- * Catálogo de descrições (categorias) de custo, criado livremente por cada usuário.
- * O {@code normalizedName} garante que "Mercado", " mercado " e "MERCADO" sejam a mesma descrição.
- */
 @Builder
 @Getter
 @Setter

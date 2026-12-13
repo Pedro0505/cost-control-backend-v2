@@ -24,11 +24,8 @@ public class CostOutputDTO {
     private String costCategoryName;
     private Boolean recurrent;
     private Boolean paid;
-    /** Soma das partes de outras pessoas neste custo. */
     private BigDecimal sharedAmount = BigDecimal.ZERO;
-    /** Parte que é realmente do usuário ({@code amount - sharedAmount}). */
     private BigDecimal ownAmount;
-    /** Quanto das partes de outras pessoas ainda não foi devolvido. */
     private BigDecimal pendingReimbursement = BigDecimal.ZERO;
     private List<CostShareOutputDTO> shares = new ArrayList<>();
 

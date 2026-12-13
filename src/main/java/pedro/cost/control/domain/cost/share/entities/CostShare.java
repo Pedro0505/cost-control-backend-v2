@@ -20,10 +20,6 @@ import pedro.cost.control.domain.cost.entities.Cost;
 
 import java.math.BigDecimal;
 
-/**
- * Parte de um custo que pertence a outra pessoa. O {@link Cost#getAmount()} continua sendo o total pago pelo
- * usuário; a soma das partes é o quanto as outras pessoas devem devolver a ele.
- */
 @Builder
 @Getter
 @Setter
@@ -50,7 +46,6 @@ public class CostShare {
     @Column(name = "amount", precision = 15, scale = 2, nullable = false)
     private BigDecimal amount;
 
-    /** Indica se a pessoa já devolveu este valor ao usuário. */
     @Builder.Default
     @Column(name = "reimbursed", nullable = false)
     private Boolean reimbursed = false;

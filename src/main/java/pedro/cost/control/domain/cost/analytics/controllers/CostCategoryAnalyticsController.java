@@ -21,7 +21,6 @@ import pedro.cost.control.security.CustomUserDetails;
 public class CostCategoryAnalyticsController {
     private final CostCategoryAnalyticsService analyticsService;
 
-    /** Distribuição dos custos de um mês por categoria (donut / barras pago x pendente / % da renda). */
     @GetMapping("/by-category")
     public ResponseEntity<CategoryBreakdownOutputDTO> getBreakdown(
             @RequestParam(name = "year") Integer year,
@@ -30,7 +29,6 @@ public class CostCategoryAnalyticsController {
         return ResponseEntity.ok(analyticsService.getBreakdown(year, month, userDetails.getId()));
     }
 
-    /** Evolução mensal das top categorias + "Outros", com renda do mês (barras empilhadas + linha). */
     @GetMapping("/evolution")
     public ResponseEntity<CategoryEvolutionOutputDTO> getEvolution(
             @RequestParam(name = "startYear", required = false) Integer startYear,
@@ -42,7 +40,6 @@ public class CostCategoryAnalyticsController {
         return ResponseEntity.ok(analyticsService.getEvolution(startYear, startMonth, endYear, endMonth, top, userDetails.getId()));
     }
 
-    /** Variação por categoria entre um mês e um mês base (padrão: mês anterior). */
     @GetMapping("/comparison")
     public ResponseEntity<CategoryComparisonOutputDTO> getComparison(
             @RequestParam(name = "year") Integer year,
@@ -53,7 +50,6 @@ public class CostCategoryAnalyticsController {
         return ResponseEntity.ok(analyticsService.getComparison(year, month, baseYear, baseMonth, userDetails.getId()));
     }
 
-    /** Histórico de uma categoria no período (drill-down). */
     @GetMapping("/category/{costDescriptionId}/history")
     public ResponseEntity<CategoryHistoryOutputDTO> getCategoryHistory(
             @PathVariable(name = "costDescriptionId") Long costDescriptionId,

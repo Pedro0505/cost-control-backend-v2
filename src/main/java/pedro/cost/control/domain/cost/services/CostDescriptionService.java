@@ -12,9 +12,9 @@ import pedro.cost.control.domain.cost.dtos.CostDescriptionOutputDTO;
 import pedro.cost.control.domain.cost.entities.CostDescription;
 import pedro.cost.control.domain.cost.repositories.CostDescriptionRepository;
 import pedro.cost.control.domain.user.entities.User;
+import pedro.cost.control.utils.TextNormalizer;
 
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -31,9 +31,6 @@ public class CostDescriptionService {
         return costDescriptionRepository.findAllWithUsageByUserId(userId, normalizedSearch);
     }
 
-    /**
-     * Cria a descrição. Se já existir uma equivalente (ignorando maiúsculas/espaços), devolve a existente.
-     */
     @Transactional
     public CreationResult create(String name, User user) {
         String cleanName = clean(name);
@@ -78,10 +75,6 @@ public class CostDescriptionService {
         costDescriptionRepository.delete(description);
     }
 
-    /**
-     * Resolve a descrição a ser usada em um custo: pelo id escolhido no drop-down ou, se não houver id,
-     * pelo nome digitado (reaproveitando uma existente equivalente ou criando uma nova).
-     */
     @Transactional
     public CostDescription resolve(Long costDescriptionId, String name, User user) {
         if (costDescriptionId != null) {
@@ -147,6 +140,6 @@ public class CostDescriptionService {
     }
 
     static String normalize(String name) {
-        return clean(name).toLowerCase(Locale.ROOT);
+        return TextNormalizer.key(clean(name));
     }
 }

@@ -22,7 +22,7 @@ public class CostUpdateAmountFactory {
 
         AmountCalculationContext amountCalculationContext = buildContext(updateCostInput, referenceYear, referenceMonth);
 
-        return costAmountResolver.resolve(amountCalculationContext, userId);
+        return costAmountResolver.resolveAllowingNoIncome(amountCalculationContext, userId);
     }
 
     private static AmountCalculationContext buildContext(UpdateCostInputDTO updateCostInput, Integer referenceYear, Integer referenceMonth) {

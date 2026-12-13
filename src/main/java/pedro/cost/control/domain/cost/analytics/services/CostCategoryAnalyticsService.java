@@ -35,12 +35,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * Agregações dos custos por categoria (descrição do catálogo) para os gráficos da tela de análise.
- * <p>
- * Os valores consideram apenas a parte do usuário: as partes de outras pessoas ({@code CostShare})
- * são deduzidas do total pago em cada custo.
- */
 @Service
 @RequiredArgsConstructor
 public class CostCategoryAnalyticsService {
@@ -63,7 +57,6 @@ public class CostCategoryAnalyticsService {
 
     private record AggregateKey(Integer year, Integer month, Long costDescriptionId, Boolean paid, Boolean recurrent) {}
 
-    /** Acumulador mutável usado para somar as linhas agregadas de uma categoria. */
     private static final class Totals {
         BigDecimal total = BigDecimal.ZERO;
         BigDecimal paid = BigDecimal.ZERO;
@@ -81,8 +74,6 @@ public class CostCategoryAnalyticsService {
             return total.subtract(paid);
         }
     }
-
-    // ------------------------------------------------------------------ distribuição do mês
 
     public CategoryBreakdownOutputDTO getBreakdown(Integer year, Integer month, Long userId) {
         YearMonth period = toYearMonth(year, month);
@@ -127,8 +118,6 @@ public class CostCategoryAnalyticsService {
         );
     }
 
-    // ------------------------------------------------------------------ evolução no período
-
     public CategoryEvolutionOutputDTO getEvolution(Integer startYear, Integer startMonth,
                                                    Integer endYear, Integer endMonth,
                                                    Integer top, Long userId) {
@@ -169,8 +158,6 @@ public class CostCategoryAnalyticsService {
 
         return new CategoryEvolutionOutputDTO(monthTotals, series);
     }
-
-    // ------------------------------------------------------------------ comparação entre meses
 
     public CategoryComparisonOutputDTO getComparison(Integer year, Integer month,
                                                      Integer baseYear, Integer baseMonth, Long userId) {
@@ -214,8 +201,6 @@ public class CostCategoryAnalyticsService {
         );
     }
 
-    // ------------------------------------------------------------------ histórico de uma categoria
-
     public CategoryHistoryOutputDTO getCategoryHistory(Long costDescriptionId,
                                                        Integer startYear, Integer startMonth,
                                                        Integer endYear, Integer endMonth,
@@ -257,9 +242,6 @@ public class CostCategoryAnalyticsService {
         );
     }
 
-    // ------------------------------------------------------------------ helpers
-
-    /** Linhas agregadas já com as partes de outras pessoas deduzidas (apenas o que é do usuário). */
     private List<CostCategoryAggregate> findAggregates(YearMonth start, YearMonth end, Long userId) {
         List<CostCategoryAggregate> rows = costRepository.findCategoryAggregatesByPeriod(key(start), key(end), userId);
         Map<AggregateKey, BigDecimal> sharedByKey = costShareRepository
@@ -389,7 +371,6 @@ public class CostCategoryAnalyticsService {
         return top;
     }
 
-    /** Período padrão: últimos 12 meses terminando no mês atual (ou no fim informado). */
     private static YearMonth[] resolveRange(Integer startYear, Integer startMonth, Integer endYear, Integer endMonth) {
         YearMonth end = (endYear == null && endMonth == null)
                 ? YearMonth.now()

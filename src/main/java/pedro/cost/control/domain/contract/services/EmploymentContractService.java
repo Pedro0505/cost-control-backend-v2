@@ -24,6 +24,8 @@ import pedro.cost.control.domain.contract.repositories.EmploymentContractReposit
 import pedro.cost.control.domain.income.entities.Income;
 import pedro.cost.control.domain.income.repositories.IncomeRepository;
 import pedro.cost.control.domain.income.services.IncomeRecalculationService;
+import pedro.cost.control.domain.sync.services.SyncDeletedContractService;
+import pedro.cost.control.domain.sync.services.SyncKeys;
 import pedro.cost.control.domain.user.entities.User;
 import pedro.cost.control.domain.user.repositories.UserRepository;
 
@@ -45,6 +47,7 @@ public class EmploymentContractService {
     private final IncomeRepository incomeRepository;
     private final DeletedContractDataService deletedContractDataService;
     private final IncomeRecalculationService incomeRecalculationService;
+    private final SyncDeletedContractService syncDeletedContractService;
 
     @Transactional
     public void addNewPjContract(PjContractInputCreateDTO dto, User user, DeletedContractDataAction action) {
@@ -91,6 +94,7 @@ public class EmploymentContractService {
         EmploymentContract contract = employmentContractRepository.findActiveByIdAndUserId(id, userId)
                 .orElseThrow(() -> new NotFoundException("Contrato não encontrado"));
 
+        syncDeletedContractService.recordDeletion(SyncKeys.contractKey(contract), contract.getUser());
         deletedContractDataService.softDelete(contract, userId);
     }
 
@@ -142,6 +146,7 @@ public class EmploymentContractService {
         });
 
         employmentContractRepository.save(newContract);
+        syncDeletedContractService.clear(SyncKeys.contractKey(newContract), userId);
 
         deletedContractDataService.resolve(deletedOverlapping, newContract, action, userId);
     }
@@ -179,9 +184,11 @@ public class EmploymentContractService {
     ) {
         List<EmploymentContract> deletedOverlapping = deletedContractDataService.findDeletedOverlapping(newInit, newEnd, userId);
 
+        String previousKey = SyncKeys.contractKey(contract);
         contract.setInitDate(newInit);
         contract.setEndDate(newEnd);
         employmentContractRepository.save(contract);
+        syncDeletedContractService.recordRename(previousKey, SyncKeys.contractKey(contract), contract.getUser());
 
         List<Income> incomes = incomeRepository.findAllByEmploymentContractId(contract.getId());
         Set<YearMonth> affectedMonths = incomeRecalculationService.recalculateIncomes(incomes, previousValues, contract);

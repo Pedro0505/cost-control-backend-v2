@@ -8,11 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/**
- * Feriados que dão folga na cidade de São Paulo (nacionais, estadual e municipais),
- * as mesmas regras exibidas em feriados.com.br/SP/São Paulo.
- * Pontos facultativos (Carnaval, Quarta de Cinzas, Dia do Servidor...) não entram.
- */
 @Component
 public class SaoPauloHolidayCalendar {
 
@@ -30,7 +25,6 @@ public class SaoPauloHolidayCalendar {
             Map.entry(MonthDay.of(12, 25), "Natal")
     );
 
-    /** Feriados do ano ordenados por data, sem datas repetidas. */
     public Map<LocalDate, String> holidaysOf(int year) {
         Map<LocalDate, String> holidays = new TreeMap<>();
 
@@ -47,7 +41,6 @@ public class SaoPauloHolidayCalendar {
         return List.copyOf(holidaysOf(year).keySet());
     }
 
-    /** Domingo de Páscoa pelo algoritmo de Meeus/Jones/Butcher (calendário gregoriano). */
     static LocalDate easterSunday(int year) {
         int a = year % 19;
         int b = year / 100;

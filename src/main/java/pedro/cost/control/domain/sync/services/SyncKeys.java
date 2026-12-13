@@ -30,12 +30,16 @@ public final class SyncKeys {
         Map<Long, String> keys = new LinkedHashMap<>();
 
         for (EmploymentContract contract : sorted) {
-            String base = typeOf(contract).name() + ":" + contract.getInitDate();
+            String base = contractKey(contract);
             int occurrence = occurrences.merge(base, 1, Integer::sum);
             keys.put(contract.getId(), occurrence == 1 ? base : base + "#" + occurrence);
         }
 
         return keys;
+    }
+
+    public static String contractKey(EmploymentContract contract) {
+        return typeOf(contract).name() + ":" + contract.getInitDate();
     }
 
     public static ContractType typeOf(EmploymentContract contract) {

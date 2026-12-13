@@ -77,11 +77,11 @@ Cadastro de usuário ─► Login (token JWT) ─► todas as demais rotas
 | Renda | Contrato **ativo (não excluído) na data de referência** e do **mesmo tipo** informado; para PJ: dias úteis entre 1 e 31 e nenhum registro de horas no mês. |
 | Editar renda | Renda visível do usuário; a nova data fica no mesmo mês e dentro do contrato. Recalcula os custos percentuais do mês. |
 | Balanço mensal | Não é criado diretamente — nasce com a primeira renda do mês. |
-| Custo (criar/editar) | Balanço mensal do mês **e** ao menos uma renda no mês — **regra de negócio**: só existe custo com renda atrelada ao mês. |
+| Custo (criar/editar) | Balanço mensal do mês **e** ao menos uma renda no mês — **regra de negócio**: um custo só é criado em mês com renda. Se a renda for excluída depois, os custos continuam visíveis e editáveis (os percentuais ficam em zero). |
 | Custo (excluir) | Apenas o custo do usuário (funciona mesmo se as rendas do mês tiverem sido excluídas). |
 | Resumo financeiro | Ao menos uma renda no mês. |
 | Importar/prever recorrentes | Origem ≠ destino; balanço mensal **e** renda no mês de destino. |
-| Upload de fatura | Arquivo CSV, mês 1–12, ano entre 2000 e o ano corrente. Mapeamentos são opcionais (sem eles tudo vira "Outros"). |
+| Upload de fatura | Arquivo CSV, mês 1–12, ano entre 2000 e o ano seguinte ao corrente. Mapeamentos são opcionais (sem eles tudo vira "Outros"). |
 | Relatórios de cartão | Faturas importadas (sem dados → listas vazias). |
 | Carregar mapeamentos padrão | Usuário sem nenhum mapeamento. |
 
@@ -93,7 +93,7 @@ Cadastro de usuário ─► Login (token JWT) ─► todas as demais rotas
 - **RN-AUTH-01** — Rotas públicas: `/api/v2/auth/register`, `/api/v2/auth/login`, `/swagger-ui/**`, `/swagger-ui.html`, `/api-docs/**`. Todas as demais (inclusive `/api/v2/auth/me`) exigem autenticação.
 - **RN-AUTH-02** — Token enviado em `Authorization: Bearer <jwt>`.
 - **RN-AUTH-03** — Sessão *stateless*; CSRF desabilitado; CORS libera qualquer origem, cabeçalho e método, com credenciais.
-- **RN-AUTH-04** — Sem cabeçalho, cabeçalho sem prefixo `Bearer `, token malformado, assinatura inválida ou expirado → requisição segue **não autenticada** → rota protegida responde **403**.
+- **RN-AUTH-04** — Sem cabeçalho, cabeçalho sem prefixo `Bearer `, token malformado, assinatura inválida ou expirado → requisição segue **não autenticada** → rota protegida responde **401**.
 - **RN-AUTH-05** — O token só autentica se o `subject` (id do usuário) for igual ao id do usuário encontrado pelo claim `email` e o token não estiver expirado.
 
 ### 3.2 Formato de erro
@@ -194,7 +194,7 @@ Endpoints paginados recebem `page` (base 0) e `size`, ambos obrigatórios, e ret
 | Condição | Resultado |
 |---|---|
 | Token válido | **200** `{ "email", "username" }` |
-| Sem token / token inválido | **403** |
+| Sem token / token inválido | **401** |
 
 ---
 
@@ -479,7 +479,7 @@ Qualquer erro desfaz tudo (inclusive o balanço mensal recém-criado).
 
 | Condição | Resultado |
 |---|---|
-| Nenhuma renda no mês | **404** `"Não foi encontradas entradas para o mês {m} e ano {a}"` |
+| Nenhuma renda no mês | **404** `"Cadastre uma renda em {mm}/{aaaa} antes de lançar gastos nesse mês"` |
 | `year`/`month` ausente | **400** |
 
 - **RN-RES-01** — O status `paid` não altera o cálculo de despesa.
@@ -530,7 +530,7 @@ Qualquer erro desfaz tudo (inclusive o balanço mensal recém-criado).
 |---|---|
 | Corpo inválido | **400** com os campos |
 | Não existe balanço mensal no ano/mês | **404** `"Não foi encontrado o mês {m} e ano {a}"` |
-| Balanço existe mas sem renda | **404** `"Não foi encontradas entradas para o mês {m} e ano {a}"` |
+| Balanço existe mas sem renda | **404** `"Cadastre uma renda em {mm}/{aaaa} antes de lançar gastos nesse mês"` |
 
 ### RF-14 — Editar custo · `PUT /api/v2/cost?id=`
 
@@ -546,7 +546,6 @@ Qualquer erro desfaz tudo (inclusive o balanço mensal recém-criado).
 |---|---|
 | Corpo inválido | **400** |
 | Custo inexistente ou de outro usuário | **404** `"Custo não encontrado"` |
-| Mês do custo sem renda | **404** `"Não foi encontradas entradas…"` (nada é alterado) |
 
 ### RF-15 — Excluir custo · `DELETE /api/v2/cost?id=`
 
@@ -577,7 +576,7 @@ Qualquer erro desfaz tudo (inclusive o balanço mensal recém-criado).
 | Algum dos 4 parâmetros ausente | **400** |
 | Destino sem balanço mensal | **404** `"Não foi encontrado o mês {m} e ano {a}"` |
 | Origem = destino | **400** `"O mês de origem e o mês de destino devem ser diferentes"` |
-| Destino sem renda | **404** `"Não foi encontradas entradas…"` |
+| Destino sem renda | **404** `"Cadastre uma renda em {mm}/{aaaa}…"` |
 | Origem sem recorrentes, ou todos já existem no destino | **200** lista vazia |
 
 ### RF-17 — Importar custos recorrentes · `POST /api/v2/cost/import-recurrent`
@@ -606,7 +605,7 @@ Qualquer erro desfaz tudo (inclusive o balanço mensal recém-criado).
 - **RN-NRM-01** — Cada usuário tem uma lista **ordenada** de mapeamentos (posição 1..N, contígua, única por usuário).
 - **RN-NRM-02** — Tipos de mapeamento:
   - **CLASSIFY:** a linha recebe a categoria `value`.
-  - **IGNORE:** a linha é descartada (não é contabilizada).
+  - **IGNORE:** a linha é gravada sem categoria e fica fora de todos os relatórios.
 - **RN-NRM-03** — **Preparação da descrição antes do match:** remove acentos, apara espaços, troca espaço não separável por espaço comum e remove o sufixo `- parcela …` (ex.: `"Loja X - Parcela 2/10"` → `"Loja X"`).
 - **RN-NRM-04** — **Match:** a regex é compilada sem acentos, com `CASE_INSENSITIVE | UNICODE_CASE`, e testada com `find()` (basta encontrar em qualquer parte). Vale a **primeira regra pela posição** que casar.
 - **RN-NRM-05** — **Sem match** → categoria `"Outros"`. Descrição nula → `"Outros"`.
@@ -732,21 +731,21 @@ Nada é gravado. `description` ausente → **400**.
 2. Escolhe o leitor do arquivo (RN-FAT-06).
 3. Trava a linha do usuário no banco até o fim da transação (RN-FAT-04).
 4. Lê as linhas.
-5. Normaliza cada descrição (RN-NRM-03 a 06) com as regras do usuário; descarta as **IGNORE**.
+5. Normaliza cada descrição (RN-NRM-03 a 06) com as regras do usuário; as **IGNORE** são gravadas sem categoria.
 6. Apaga **todas** as despesas do usuário naquele ano/mês de fatura.
 7. Grava as novas despesas. **204 No Content**.
 
 | Condição | Resultado |
 |---|---|
 | Mês < 1 ou > 12 | **400** `"O mês {m} é inválido"` |
-| Ano > ano corrente ou < 2000 | **400** `"O ano {a} é inválido"` |
+| Ano > ano seguinte ao corrente ou < 2000 | **400** `"O ano {a} é inválido"` |
 | Arquivo que não é CSV | **400** `"Formato de arquivo não suportado. Envie um arquivo CSV"` |
 | CSV ilegível, data ou valor inválido, coluna faltando | **400** `"Erro ao ler arquivo"` |
 | Parâmetro ausente | **400** |
 
-- **RN-FAT-01** — Mês 1–12; ano entre 2000 e o ano atual (meses futuros do ano corrente são aceitos).
+- **RN-FAT-01** — Mês 1–12; ano entre 2000 e o ano seguinte ao atual (a fatura de janeiro pode ser enviada em dezembro).
 - **RN-FAT-02** — **Reenvio substitui**: subir de novo a fatura de um mesmo mês apaga a anterior (operação idempotente por mês).
-- **RN-FAT-03** — Valores negativos (créditos) são gravados como estão, salvo se uma regra IGNORE os descartar.
+- **RN-FAT-03** — Valores negativos (créditos) são gravados como estão; os que casam com uma regra IGNORE ficam fora dos relatórios.
 - **RN-FAT-04** — Uploads simultâneos do **mesmo usuário** são serializados por uma trava no banco (vale entre várias instâncias e é liberada só no commit). Usuários diferentes não se bloqueiam.
 - **RN-FAT-05** — O período da fatura é o informado na requisição, independente das datas das linhas.
 - **RN-FAT-06** — O arquivo é aceito como CSV se o *Content-Type* for `text/csv` **ou** se o nome terminar em `.csv` (alguns navegadores enviam CSV como `application/vnd.ms-excel`).
@@ -805,7 +804,7 @@ Nada é gravado. `description` ausente → **400**.
 3. Grava. **200** sem corpo.
 
 - **RN-REP-01** — Despesas que passarem a casar com IGNORE **não são apagadas**; ficam com categoria nula e passam a ser excluídas de todos os relatórios.
-- **RN-REP-02** — Despesas que antes eram ignoradas na importação não existem no banco e, portanto, **não** voltam com o reprocessamento (é preciso reenviar a fatura).
+- **RN-REP-02** — Despesas ignoradas voltam a aparecer no reprocessamento se a regra IGNORE mudar. Só não voltam as de faturas enviadas antes desta regra existir (é preciso reenviar a fatura).
 
 ---
 
@@ -818,7 +817,7 @@ Pontos de atenção levantados na primeira versão deste documento e como ficara
 | 1 | Validações dos DTOs não rodavam (`@Valid` e `spring-boot-starter-validation` ausentes) | **Corrigido** — corpos validados, 400 com os campos (RN-VAL-01) |
 | 2 | Login com credencial inválida → 500 | **Corrigido** — 401 `"E-mail ou senha inválidos"` |
 | 3 | Username duplicado → 500 | **Corrigido** — 409 `"Username já cadastrado"` |
-| 4 | `/auth/me` público e 500 sem token | **Corrigido** — rota autenticada, 403 sem token |
+| 4 | `/auth/me` público e 500 sem token | **Corrigido** — rota autenticada, 401 sem token |
 | 5 | Sobreposição só contra PJ e sem detectar "envolvimento" | **Corrigido** — RN-CTR-06 contra todos os contratos, períodos completos |
 | 6 | Criação de contrato não atômica | **Corrigido** — RN-CTR-07 |
 | 7 | PJ sem `amount` e `businessDays` → 500 | **Corrigido** — 400 de dias úteis antes do cálculo |
@@ -843,7 +842,7 @@ O CRUD de contratos e rendas, a exclusão lógica e o recálculo são cobertos p
 |---|---|---|---|
 | POST | `/api/v2/auth/register` | 201 | 400 corpo inválido · 409 e-mail duplicado · 409 username duplicado |
 | POST | `/api/v2/auth/login` | 200 token | 400 corpo inválido · 401 credencial inválida |
-| GET | `/api/v2/auth/me` | 200 | 403 sem token |
+| GET | `/api/v2/auth/me` | 200 | 401 sem token |
 | GET | `/api/v2/contracts` | 200 página (não excluídos) | 400 sem page/size |
 | GET | `/api/v2/contracts/{id}` | 200 | 404 |
 | POST | `/api/v2/contracts/employment/pj` | 201 | 400 corpo/datas inválidos · 409 sobreposição · 409 rendas após encerramento · 409 `DELETED_CONTRACT_DATA` · 400 REUSE de outro tipo |
@@ -881,4 +880,4 @@ O CRUD de contratos e rendas, a exclusão lógica e o recálculo são cobertos p
 | POST | `/api/v2/description-mappings/defaults` | 201 | 409 já possui mapeamentos |
 | GET | `/api/v2/description-mappings/preview` | 200 | 400 sem description |
 
-Todas as rotas exceto `/api/v2/auth/register` e `/api/v2/auth/login` respondem **403** sem token válido.
+Todas as rotas exceto `/api/v2/auth/register` e `/api/v2/auth/login` respondem **401** sem token válido.

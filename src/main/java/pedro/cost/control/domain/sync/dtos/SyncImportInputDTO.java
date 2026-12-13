@@ -8,6 +8,8 @@ import java.util.List;
 public record SyncImportInputDTO(
         @NotNull @Valid SyncPackageDTO data,
         @NotNull @Valid List<SyncMonthRefDTO> months,
-        boolean updateContracts
+        boolean updateContracts,
+        List<String> deleteContracts,
+        @Valid List<SyncContractRenameDTO> renameContracts
 ) {
 }
