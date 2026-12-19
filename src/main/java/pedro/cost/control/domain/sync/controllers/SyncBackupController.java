@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import pedro.cost.control.domain.sync.dtos.SyncBackupDetailsOutputDTO;
 import pedro.cost.control.domain.sync.dtos.SyncBackupOutputDTO;
 import pedro.cost.control.domain.sync.services.SyncBackupService;
 import pedro.cost.control.domain.sync.services.SyncImportService;
@@ -26,6 +27,11 @@ public class SyncBackupController {
     @GetMapping
     public ResponseEntity<List<SyncBackupOutputDTO>> list(@AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(syncBackupService.list(userDetails.getId()));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<SyncBackupDetailsOutputDTO> details(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(syncBackupService.details(id, userDetails.getId()));
     }
 
     @PostMapping("/{id}/restore")

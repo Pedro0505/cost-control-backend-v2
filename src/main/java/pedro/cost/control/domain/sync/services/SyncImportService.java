@@ -90,7 +90,7 @@ public class SyncImportService {
 
         Long userId = user.getId();
         userRepository.findByIdForUpdate(userId);
-        syncBackupService.create(SyncBackupService.Reason.IMPORT, userId);
+        Long backupId = syncBackupService.create(SyncBackupService.Reason.IMPORT, userId);
 
         long peopleBefore = costSharePersonRepository.findAllWithUsageByUserId(userId, null).size();
         long categoriesBefore = costCategoryRepository.findAllByUserId(userId).size();
@@ -146,6 +146,7 @@ public class SyncImportService {
         validateTouchedContracts(touched, userId);
 
         entityManager.flush();
+        syncBackupService.complete(backupId, userId);
         long peopleAfter = costSharePersonRepository.findAllWithUsageByUserId(userId, null).size();
         long categoriesAfter = costCategoryRepository.findAllByUserId(userId).size();
 
@@ -191,7 +192,7 @@ public class SyncImportService {
         Long userId = user.getId();
         userRepository.findByIdForUpdate(userId);
         SyncBackupService.StoredBackup backup = syncBackupService.load(backupId, userId);
-        syncBackupService.create(SyncBackupService.Reason.RESTORE, userId);
+        Long restoreBackupId = syncBackupService.create(SyncBackupService.Reason.RESTORE, userId);
         syncPendingMergeService.clear(userId);
         SyncPackageDTO data = backup.data();
 
@@ -213,6 +214,8 @@ public class SyncImportService {
         entityManager.flush();
 
         removeCatalogEntriesMissingFrom(data, userId);
+        entityManager.flush();
+        syncBackupService.complete(restoreBackupId, userId);
     }
 
     private void removeCatalogEntriesMissingFrom(SyncPackageDTO data, Long userId) {

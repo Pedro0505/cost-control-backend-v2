@@ -230,6 +230,13 @@ class SyncE2ETest extends BaseE2ETest {
         assertThat(deleted.getList("months")).isEmpty();
         assertThat(deleted.getString("deletedContracts[0].key")).isEqualTo("CLT:2026-01-01");
 
+        Integer backupId = authenticatedRequest(user).when().get(BACKUPS).then().statusCode(200).extract().path("[0].id");
+        authenticatedRequest(otherUser).when().get(BACKUPS + "/" + backupId).then().statusCode(404);
+        JsonPath details = authenticatedRequest(user).when().get(BACKUPS + "/" + backupId).then().statusCode(200).extract().jsonPath();
+        assertThat(details.getList("before.contracts")).isEqualTo(before.getList("contracts"));
+        assertThat(details.getList("after.contracts")).isEmpty();
+        assertThat(details.getString("after.deletedContracts[0].key")).isEqualTo("CLT:2026-01-01");
+
         restoreLatestBackup();
 
         JsonPath restored = export();
