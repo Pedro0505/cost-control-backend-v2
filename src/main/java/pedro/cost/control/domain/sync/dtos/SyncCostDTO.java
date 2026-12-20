@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public record SyncCostDTO(
@@ -21,6 +22,7 @@ public record SyncCostDTO(
         @NotNull CostCalculationType calculationType,
         boolean paid,
         boolean recurrent,
-        @NotNull @Valid List<SyncCostShareDTO> shares
+        @NotNull @Valid List<SyncCostShareDTO> shares,
+        LocalDate paymentDate
 ) {
 }

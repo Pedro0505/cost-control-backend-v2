@@ -474,6 +474,7 @@ public class SyncImportService {
                     .description(description.getName())
                     .costDescription(description)
                     .paid(incoming.paid())
+                    .paymentDate(incoming.paymentDate())
                     .recurrent(incoming.recurrent())
                     .monthlyBalance(balance)
                     .user(user)

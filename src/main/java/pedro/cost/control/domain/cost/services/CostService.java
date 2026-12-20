@@ -25,6 +25,7 @@ import pedro.cost.control.domain.cost.share.services.CostShareService;
 import pedro.cost.control.security.CustomUserDetails;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.List;
 
 @Service
@@ -87,6 +88,7 @@ public class CostService {
         cost.setCostDescription(costDescription);
         cost.setDescription(costDescription.getName());
         cost.setPaid(updateCostInputDTO.getPaid());
+        cost.setPaymentDate(updateCostInputDTO.getPaymentDate());
         cost.setRecurrent(updateCostInputDTO.getRecurrent());
         cost.setCalculationType(updateCostInputDTO.getCalculationType());
 
@@ -107,6 +109,13 @@ public class CostService {
 
     public List<CostOutputDTO> getAllCostByYearMonth(Integer year, Integer month, Long userId) {
         return costShareService.enrich(costRepository.findAllCostByYearMonth(year, month, userId));
+    }
+
+    public List<CostOutputDTO> getAllCostByPaymentYearMonth(Integer year, Integer month, Long userId) {
+        YearMonth yearMonth = YearMonth.of(year, month);
+        return costShareService.enrich(costRepository.findAllCostByPaymentYearMonth(
+                year, month, yearMonth.atDay(1), yearMonth.atEndOfMonth(), userId
+        ));
     }
 
     @Transactional

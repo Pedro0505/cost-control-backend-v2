@@ -11,6 +11,7 @@ import pedro.cost.control.domain.cost.dtos.CostOutputDTO;
 import pedro.cost.control.domain.cost.entities.Cost;
 import pedro.cost.control.domain.cost.enums.CostCalculationType;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,7 +27,10 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
                 cat.id,
                 cat.name,
                 c.recurrent,
-                c.paid
+                c.paid,
+                c.paymentDate,
+                c.monthlyBalance.referenceYear,
+                c.monthlyBalance.referenceMonth
             ) FROM Cost c
             LEFT JOIN c.costDescription d
             LEFT JOIN d.costCategory cat
@@ -39,6 +43,41 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
     List<CostOutputDTO> findAllCostByYearMonth(
             @Param("year") Integer year,
             @Param("month") Integer month,
+            @Param("userId") Long userId
+    );
+
+    @Query(value = """
+            SELECT new pedro.cost.control.domain.cost.dtos.CostOutputDTO(
+                c.id,
+                c.calculationType,
+                c.amount,
+                c.percentage,
+                c.description,
+                d.id,
+                cat.id,
+                cat.name,
+                c.recurrent,
+                c.paid,
+                c.paymentDate,
+                mb.referenceYear,
+                mb.referenceMonth
+            ) FROM Cost c
+            JOIN c.monthlyBalance mb
+            LEFT JOIN c.costDescription d
+            LEFT JOIN d.costCategory cat
+            WHERE c.user.id = :userId
+            AND c.archivedWithContract IS NULL
+            AND (
+                (c.paymentDate BETWEEN :startDate AND :endDate)
+                OR (c.paymentDate IS NULL AND mb.referenceYear = :year AND mb.referenceMonth = :month)
+            )
+            ORDER BY c.amount DESC
+            """)
+    List<CostOutputDTO> findAllCostByPaymentYearMonth(
+            @Param("year") Integer year,
+            @Param("month") Integer month,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
             @Param("userId") Long userId
     );
 

@@ -83,7 +83,8 @@ public class SyncExportService {
                     cost.getCalculationType(),
                     Boolean.TRUE.equals(cost.getPaid()),
                     Boolean.TRUE.equals(cost.getRecurrent()),
-                    shares
+                    shares,
+                    cost.getPaymentDate()
             ));
         }
 

@@ -22,6 +22,7 @@ public class CostFactory {
                 .recurrent(input.getRecurrent())
                 .monthlyBalance(context.getMonthlyBalance())
                 .paid(input.getPaid())
+                .paymentDate(input.getPaymentDate())
                 .user(user)
                 .build();
     }

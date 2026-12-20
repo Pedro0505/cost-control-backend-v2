@@ -112,6 +112,22 @@ class SyncE2ETest extends BaseE2ETest {
     }
 
     @Test
+    void importAndExportShouldCarryCostPaymentDate() {
+        Map<String, Object> withDate = cost("100.00", List.of());
+        withDate.put("paymentDate", "2026-06-10");
+        importMonth(withDate).statusCode(200);
+
+        authenticatedRequest(user).when().get(EXPORT)
+                .then().statusCode(200)
+                .body("months[0].month", equalTo(5))
+                .body("months[0].costs[0].paymentDate", equalTo("2026-06-10"));
+
+        importMonth(cost("100.00", List.of())).statusCode(200);
+
+        assertThat(export().getString("months[0].costs[0].paymentDate")).isNull();
+    }
+
+    @Test
     void importShouldCreateContractsAndReplaceOnlySelectedMonths() {
         seedUserData();
         Map<String, Object> data = authenticatedRequest(user).when().get(EXPORT)

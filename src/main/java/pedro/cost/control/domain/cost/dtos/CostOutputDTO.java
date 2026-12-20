@@ -7,6 +7,7 @@ import pedro.cost.control.domain.cost.enums.CostCalculationType;
 import pedro.cost.control.domain.cost.share.dtos.CostShareOutputDTO;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,12 +25,15 @@ public class CostOutputDTO {
     private String costCategoryName;
     private Boolean recurrent;
     private Boolean paid;
+    private LocalDate paymentDate;
+    private Integer referenceYear;
+    private Integer referenceMonth;
     private BigDecimal sharedAmount = BigDecimal.ZERO;
     private BigDecimal ownAmount;
     private BigDecimal pendingReimbursement = BigDecimal.ZERO;
     private List<CostShareOutputDTO> shares = new ArrayList<>();
 
-    public CostOutputDTO(Long id, CostCalculationType calculationType, BigDecimal amount, BigDecimal percentage, String description, Long costDescriptionId, Long costCategoryId, String costCategoryName, Boolean recurrent, Boolean paid) {
+    public CostOutputDTO(Long id, CostCalculationType calculationType, BigDecimal amount, BigDecimal percentage, String description, Long costDescriptionId, Long costCategoryId, String costCategoryName, Boolean recurrent, Boolean paid, LocalDate paymentDate, Integer referenceYear, Integer referenceMonth) {
         this.id = id;
         this.calculationType = calculationType;
         this.amount = amount;
@@ -39,6 +43,9 @@ public class CostOutputDTO {
         this.costCategoryName = costCategoryName;
         this.recurrent = recurrent;
         this.paid = paid;
+        this.paymentDate = paymentDate;
+        this.referenceYear = referenceYear;
+        this.referenceMonth = referenceMonth;
         this.percentage = percentage;
         this.ownAmount = amount;
     }

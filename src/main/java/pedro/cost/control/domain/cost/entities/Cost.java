@@ -26,6 +26,7 @@ import pedro.cost.control.domain.cost.share.entities.CostShare;
 import pedro.cost.control.domain.user.entities.User;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,6 +64,9 @@ public class Cost {
 
     @Column(name = "paid", nullable = false)
     private Boolean paid = false;
+
+    @Column(name = "payment_date")
+    private LocalDate paymentDate;
 
     @Column(name = "is_recurrent", nullable = false)
     private Boolean recurrent;

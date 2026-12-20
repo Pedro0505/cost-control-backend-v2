@@ -39,6 +39,13 @@ public class CostController {
         return ResponseEntity.ok(costs);
     }
 
+    @GetMapping("/by-payment")
+    public ResponseEntity<List<CostOutputDTO>> getAllByPaymentYearAndMonth(@RequestParam(name = "year") Integer year,
+                                                                           @RequestParam(name = "month") Integer month,
+                                                                           @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(costService.getAllCostByPaymentYearMonth(year, month, userDetails.getId()));
+    }
+
     @PostMapping
     public ResponseEntity<CostSummaryOutputDTO> create(
             @Valid @RequestBody CreateCostInputDTO createCostInputDTO,

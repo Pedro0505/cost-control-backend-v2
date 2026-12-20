@@ -9,6 +9,9 @@ import pedro.cost.control.domain.cost.enums.CostCalculationType;
 import pedro.cost.control.domain.cost.share.services.CostShareService;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 @Component
@@ -27,12 +30,25 @@ public class CostCloneService {
                 .recurrent(source.getRecurrent())
                 .monthlyBalance(targetBalance)
                 .paid(false)
+                .paymentDate(shiftPaymentDate(source, targetBalance))
                 .user(source.getUser())
                 .build();
 
         costShareService.copyShares(source, clone);
 
         return clone;
+    }
+
+    public static LocalDate shiftPaymentDate(Cost source, MonthlyBalance targetBalance) {
+        if (source.getPaymentDate() == null) {
+            return null;
+        }
+        MonthlyBalance sourceBalance = source.getMonthlyBalance();
+        long months = ChronoUnit.MONTHS.between(
+                YearMonth.of(sourceBalance.getReferenceYear(), sourceBalance.getReferenceMonth()),
+                YearMonth.of(targetBalance.getReferenceYear(), targetBalance.getReferenceMonth())
+        );
+        return source.getPaymentDate().plusMonths(months);
     }
 
     public BigDecimal calculateAmount(Cost cost, BigDecimal targetIncome) {

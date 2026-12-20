@@ -16,6 +16,7 @@ import pedro.cost.control.domain.cost.enums.CostCalculationType;
 import pedro.cost.control.domain.cost.share.dtos.CostShareInputDTO;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @AllArgsConstructor
@@ -54,6 +55,8 @@ public class UpdateCostInputDTO {
 
     @NotNull
     private Boolean paid;
+
+    private LocalDate paymentDate;
 
     @Valid
     private List<CostShareInputDTO> shares;

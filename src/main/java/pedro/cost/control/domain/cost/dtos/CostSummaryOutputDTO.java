@@ -8,6 +8,7 @@ import pedro.cost.control.domain.cost.enums.CostCalculationType;
 import pedro.cost.control.domain.cost.share.dtos.CostShareOutputDTO;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @NoArgsConstructor
@@ -23,6 +24,7 @@ public class CostSummaryOutputDTO {
     private String costCategoryName;
     private Boolean recurrent;
     private Boolean paid;
+    private LocalDate paymentDate;
     private MoneySummaryOutputDTO moneySummary;
     private BigDecimal percentage;
     private BigDecimal sharedAmount;
