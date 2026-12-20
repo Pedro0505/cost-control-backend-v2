@@ -15,7 +15,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import pedro.cost.control.config.exceptions.ConflictException;
-import pedro.cost.control.domain.user.dtos.AuthResponse;
 import pedro.cost.control.domain.user.dtos.UserLoginRequest;
 import pedro.cost.control.domain.user.dtos.UserMeResponse;
 import pedro.cost.control.domain.user.dtos.UserRegisterRequest;
@@ -63,7 +62,7 @@ public class UserService {
         userRepository.save(user);
     }
 
-    public AuthResponse login(UserLoginRequest request, String address) {
+    public String login(UserLoginRequest request, String address) {
         loginAttemptService.ensureAllowed(request.email(), address);
 
         try {
@@ -84,15 +83,11 @@ public class UserService {
                 .findByEmail(request.email())
                 .orElseThrow();
 
-        CustomUserDetails userDetails = new CustomUserDetails(user);
-
-        String token = jwtService.generateToken(userDetails);
-
-        return new AuthResponse(token);
+        return jwtService.generateToken(new CustomUserDetails(user));
     }
 
     @Transactional
-    public void changePassword(ChangePasswordRequest request, Long userId) {
+    public String changePassword(ChangePasswordRequest request, Long userId) {
         User user = userRepository.findById(userId).orElseThrow();
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
@@ -100,7 +95,18 @@ public class UserService {
         }
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.revokeTokens();
         userRepository.save(user);
+
+        return jwtService.generateToken(new CustomUserDetails(user));
+    }
+
+    @Transactional
+    public void logout(Long userId) {
+        userRepository.findById(userId).ifPresent(user -> {
+            user.revokeTokens();
+            userRepository.save(user);
+        });
     }
 
     private static boolean isLoopback(String address) {

@@ -60,9 +60,9 @@ public class E2ETestAuthHelper {
                 .when()
                 .post("/api/v2/auth/login")
                 .then()
-                .statusCode(200)
+                .statusCode(204)
                 .extract()
-                .path("token");
+                .cookie("auth_token");
     }
 
     public RequestSpecification authenticatedRequest(TestUser testUser) {

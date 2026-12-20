@@ -1,5 +1,6 @@
 package pedro.cost.control.e2e;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,26 +61,43 @@ class AccessE2ETest {
         }
 
         mockMvc.perform(login(PASSWORD).with(from("192.168.0.51"))).andExpect(status().isTooManyRequests());
-        mockMvc.perform(login(PASSWORD)).andExpect(status().isOk());
+        mockMvc.perform(login(PASSWORD)).andExpect(status().isNoContent());
     }
 
     @Test
     void onlyLocalOriginsShouldBeAllowed() throws Exception {
         mockMvc.perform(login(PASSWORD).header("Origin", "http://site-estranho.com")).andExpect(status().isForbidden());
         mockMvc.perform(login(PASSWORD).header("Origin", "http://localhost:3000"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
     @Test
     void passwordShouldChangeOnlyWithTheCurrentOne() throws Exception {
-        String token = mockMvc.perform(login(PASSWORD)).andReturn().getResponse().getContentAsString().split("\"")[3];
+        String token = mockMvc.perform(login(PASSWORD)).andReturn().getResponse().getCookie("auth_token").getValue();
 
         mockMvc.perform(password(token, "errada", "novasenha")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message", containsString("currentPassword")));
         mockMvc.perform(password(token, PASSWORD, "123")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message", containsString("newPassword")));
-        mockMvc.perform(password(token, PASSWORD, "novasenha")).andExpect(status().isNoContent());
+        mockMvc.perform(password(token, PASSWORD, "novasenha")).andExpect(status().isNoContent()).andExpect(cookie().httpOnly("auth_token", true));
+        mockMvc.perform(get(AUTH + "/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
         mockMvc.perform(login(PASSWORD)).andExpect(status().isUnauthorized());
-        mockMvc.perform(login("novasenha")).andExpect(status().isOk());
+        mockMvc.perform(login("novasenha")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void sessionCookieShouldAuthenticateUntilLogout() throws Exception {
+        Cookie session = mockMvc.perform(login(PASSWORD))
+                .andExpect(cookie().httpOnly("auth_token", true))
+                .andExpect(header().string("Set-Cookie", containsString("SameSite=Strict")))
+                .andReturn().getResponse().getCookie("auth_token");
+
+        mockMvc.perform(get(AUTH + "/me").cookie(session)).andExpect(status().isOk());
+        mockMvc.perform(post(AUTH + "/logout").cookie(session))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("auth_token", 0));
+        mockMvc.perform(get(AUTH + "/me").cookie(session)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(AUTH + "/logout")).andExpect(status().isNoContent());
     }
 
     @Test

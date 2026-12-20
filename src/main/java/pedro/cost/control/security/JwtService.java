@@ -9,11 +9,17 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
 import java.util.Date;
+import java.util.Objects;
 import java.util.function.Function;
 
 @Service
 public class JwtService {
+
+    public static final Duration TOKEN_TTL = Duration.ofHours(24);
+
+    private static final String VERSION_CLAIM = "ver";
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -26,8 +32,9 @@ public class JwtService {
                 .issuer(issuer)
                 .subject(String.valueOf(userDetails.getId()))
                 .claim("email", userDetails.getUsername())
+                .claim(VERSION_CLAIM, userDetails.getUser().getTokenVersion())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24))
+                .expiration(new Date(System.currentTimeMillis() + TOKEN_TTL.toMillis()))
                 .signWith(getSignInKey())
                 .compact();
     }
@@ -47,9 +54,13 @@ public class JwtService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final Long userId = extractUserId(token);
 
-        final Long authenticatedUserId = ((CustomUserDetails) userDetails).getId();
+        final CustomUserDetails authenticated = (CustomUserDetails) userDetails;
 
-        return userId.equals(authenticatedUserId) && !isTokenExpired(token);
+        final Integer version = extractClaim(token, claims -> claims.get(VERSION_CLAIM, Integer.class));
+
+        return userId.equals(authenticated.getId())
+                && Objects.equals(version, authenticated.getUser().getTokenVersion())
+                && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {

@@ -50,7 +50,8 @@ public class SecurityConfig {
 
                                 .requestMatchers(
                                         "/api/v2/auth/register",
-                                        "/api/v2/auth/login"
+                                        "/api/v2/auth/login",
+                                        "/api/v2/auth/logout"
                                 )
                                 .permitAll()
 

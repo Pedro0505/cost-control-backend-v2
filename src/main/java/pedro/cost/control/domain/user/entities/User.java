@@ -33,4 +33,12 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+
+    @Builder.Default
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    public void revokeTokens() {
+        tokenVersion++;
+    }
 }
